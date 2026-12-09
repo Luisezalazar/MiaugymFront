@@ -1,0 +1,125 @@
+import React, { useMemo } from 'react'
+import { useLang } from '../context/language'
+
+/*
+  Progresión de peso de un ejercicio.
+
+  SVG a mano y no una librería de gráficos: es una sola serie de pocos puntos,
+  y una dependencia de charting pesaría más que toda esta pantalla.
+
+  Los colores salen de los tokens del tema (currentColor y las variables), así
+  que funciona igual en claro y en oscuro.
+*/
+
+const ALTO = 120
+const ANCHO = 320
+const MARGEN = { top: 12, right: 10, bottom: 22, left: 34 }
+
+export const ProgressChart = ({ datos }) => {
+    const { t, lang } = useLang()
+
+    /*
+      Se ordenan de viejo a nuevo y se descartan los pesos no medibles: el
+      campo es texto libre y "corporal" no va en un eje numérico.
+    */
+    const puntos = useMemo(() => {
+        return (datos || [])
+            .map(d => ({ ...d, peso: Number(String(d.weight).replace(',', '.')) }))
+            .filter(d => Number.isFinite(d.peso) && d.peso > 0)
+            .sort((a, b) => a.localDate.localeCompare(b.localDate))
+    }, [datos])
+
+    if (puntos.length < 2) {
+        return <p className="text-sm text-ink-faint">{t('track.progressionEmpty')}</p>
+    }
+
+    const pesos = puntos.map(p => p.peso)
+    const min = Math.min(...pesos)
+    const max = Math.max(...pesos)
+    // Un margen del 10% evita que la línea quede pegada a los bordes, y el
+    // mínimo de 1 evita dividir por cero cuando todos los pesos son iguales.
+    const rango = Math.max(max - min, 1)
+    const pisoY = min - rango * 0.1
+    const techoY = max + rango * 0.1
+
+    const anchoUtil = ANCHO - MARGEN.left - MARGEN.right
+    const altoUtil = ALTO - MARGEN.top - MARGEN.bottom
+
+    const x = (i) => MARGEN.left + (puntos.length === 1 ? anchoUtil / 2 : (i / (puntos.length - 1)) * anchoUtil)
+    const y = (peso) => MARGEN.top + altoUtil - ((peso - pisoY) / (techoY - pisoY)) * altoUtil
+
+    const linea = puntos.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(p.peso).toFixed(1)}`).join(' ')
+    const area = `${linea} L ${x(puntos.length - 1).toFixed(1)} ${MARGEN.top + altoUtil} L ${x(0).toFixed(1)} ${MARGEN.top + altoUtil} Z`
+
+    const ultimo = puntos[puntos.length - 1]
+    const primero = puntos[0]
+    const diferencia = ultimo.peso - primero.peso
+
+    const fechaCorta = (iso) =>
+        new Date(`${iso}T12:00:00`).toLocaleDateString(
+            lang === 'es' ? 'es-AR' : 'en-US', { day: 'numeric', month: 'short' })
+
+    return (
+        <div>
+            <svg
+                viewBox={`0 0 ${ANCHO} ${ALTO}`}
+                className="w-full h-auto"
+                role="img"
+                aria-label={`${t('track.progression')}: ${primero.peso} kg → ${ultimo.peso} kg`}
+            >
+                {/* Referencias de mínimo y máximo */}
+                {[max, min].map((v, i) => (
+                    <g key={i}>
+                        <line
+                            x1={MARGEN.left} x2={ANCHO - MARGEN.right}
+                            y1={y(v)} y2={y(v)}
+                            stroke="var(--color-line)" strokeWidth="1" strokeDasharray="3 3"
+                        />
+                        <text
+                            x={MARGEN.left - 6} y={y(v) + 3}
+                            textAnchor="end" fontSize="9"
+                            fill="var(--color-ink-faint)"
+                        >
+                            {v}
+                        </text>
+                    </g>
+                ))}
+
+                <path d={area} fill="var(--color-accent)" opacity="0.12" />
+                <path d={linea} fill="none" stroke="var(--color-accent)" strokeWidth="2"
+                    strokeLinejoin="round" strokeLinecap="round" />
+
+                {puntos.map((p, i) => (
+                    <circle
+                        key={i}
+                        cx={x(i)} cy={y(p.peso)}
+                        r={i === puntos.length - 1 ? 4 : 2.5}
+                        fill="var(--color-accent)"
+                    >
+                        <title>{`${fechaCorta(p.localDate)}: ${p.peso} kg`}</title>
+                    </circle>
+                ))}
+
+                {/* Solo las fechas de los extremos: con más se superponen */}
+                <text x={MARGEN.left} y={ALTO - 6} fontSize="9" fill="var(--color-ink-faint)">
+                    {fechaCorta(primero.localDate)}
+                </text>
+                <text x={ANCHO - MARGEN.right} y={ALTO - 6} fontSize="9"
+                    textAnchor="end" fill="var(--color-ink-faint)">
+                    {fechaCorta(ultimo.localDate)}
+                </text>
+            </svg>
+
+            <div className="flex items-baseline justify-between mt-1 text-sm">
+                <span className="text-ink-muted tabular-nums">
+                    {primero.peso} kg → <span className="font-semibold text-ink">{ultimo.peso} kg</span>
+                </span>
+                {diferencia !== 0 && (
+                    <span className={`font-medium tabular-nums ${diferencia > 0 ? 'text-success' : 'text-warning'}`}>
+                        {diferencia > 0 ? '+' : ''}{Math.round(diferencia * 10) / 10} kg
+                    </span>
+                )}
+            </div>
+        </div>
+    )
+}

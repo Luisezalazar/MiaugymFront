@@ -21,7 +21,8 @@ export const Navbar = () => {
     { name: t('nav.calculator'), href: "/calculator" },
     { name: t('nav.meals'), href: "/food" },
     { name: t('nav.calculatorFoods'), href: "/calculatorFoods" },
-    { name: t('nav.weightGoal'), href: "/goal" }
+    { name: t('nav.weightGoal'), href: "/goal" },
+    { name: t('nav.progress'), href: "/progress" }
   ]
 
   // Comparacion sin distinguir mayusculas: los href del navbar y las rutas

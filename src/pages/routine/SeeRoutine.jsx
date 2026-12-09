@@ -1,10 +1,15 @@
-import { Minus, Check, ArrowLeft, Plus, RotateCcw, Pause, Play, LayoutList, Focus } from 'lucide-react'
+import { Minus, Check, ArrowLeft, Plus, RotateCcw, Pause, Play, LayoutList, Focus, Flag } from 'lucide-react'
 import React, { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ExerciseFrame } from '../../component/ExerciseFrame'
 import { formatWeight } from '../../services/format'
 import { ExerciseFocus } from '../../component/ExerciseFocus'
 import { useLang } from '../../context/language'
+import { FinishWorkout } from '../../component/FinishWorkout'
+import { LastTime } from '../../component/LastTime'
+import { useAuth } from '../../context/auth'
+import { BASE_URL } from '../../services/apiConfig'
+import { useNavigate } from 'react-router-dom'
 
 export const SeeRoutine = () => {
 
@@ -33,8 +38,25 @@ export const SeeRoutine = () => {
     const timeRef = useRef(null)
 
     // 'list' = todos los ejercicios; 'focus' = uno por pantalla.
+    /*
+      Descanso automatico: arranca el cronometro solo al sumar una serie, en
+      vez de tener que tocarlo con las manos ocupadas. Recordado entre sesiones.
+    */
+    const [autoRest, setAutoRest] = useState(() => localStorage.getItem('autoRest') !== 'off')
+    const toggleAutoRest = () => {
+        setAutoRest(v => { localStorage.setItem('autoRest', v ? 'off' : 'on'); return !v })
+    }
+
     const [view, setView] = useState(() => localStorage.getItem('routineView') || 'list')
     const changeView = (v) => { setView(v); localStorage.setItem('routineView', v) }
+
+    const { getToken } = useAuth()
+    // Ultimo registro de cada ejercicio, para saber con cuanto venias.
+    const [ultimos, setUltimos] = useState({})
+    const [finishOpen, setFinishOpen] = useState(false)
+    // Se fija una sola vez al montar: es cuando empezaste el entrenamiento.
+    const [startedAt] = useState(() => new Date().toISOString())
+    const navigate = useNavigate()
 
     const [countSeries, setCountSeries] = useState(0)
     const timeOut = useRef(null)
@@ -102,6 +124,17 @@ export const SeeRoutine = () => {
             }
         }
     }, [isRunning])
+
+    useEffect(() => {
+        const token = getToken()
+        if (!token) return
+        fetch(`${BASE_URL}/session/getLastLogs`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+            .then(r => r.ok ? r.json() : {})
+            .then(d => setUltimos(d || {}))
+            .catch(err => console.error('Error cargando los ultimos registros:', err))
+    }, [getToken])
 
     // Si se entra por URL directa no hay state: antes esto reventaba en routine.name
     if (!routine) {
@@ -208,6 +241,17 @@ export const SeeRoutine = () => {
                         </div>
                     </div>
 
+                    {/* Interruptor del descanso automatico */}
+                    <label className="flex items-center gap-2 mt-3 text-xs text-ink-muted cursor-pointer">
+                        <input
+                            type="checkbox"
+                            checked={autoRest}
+                            onChange={toggleAutoRest}
+                            className="accent-current text-accent"
+                        />
+                        {t('train.autoRest')}
+                    </label>
+
                     {/* Barra que vacia: se lee el descanso restante sin leer numeros */}
                     <div className="h-1 w-full bg-sunken rounded-full overflow-hidden mt-3">
                         <div className="h-full bg-accent transition-all duration-1000 ease-linear"
@@ -240,7 +284,7 @@ export const SeeRoutine = () => {
                     <button
                         translate='no'
                         type='button'
-                        onClick={() => { handleIncrease(); startTimer() }}
+                        onClick={() => { handleIncrease(); if (autoRest) startTimer() }}
                         aria-label={t('train.addSet')}
                         className='flex items-center gap-1.5 px-4 py-2.5 rounded-lg font-semibold
                           bg-accent text-on-accent hover:bg-accent-hover transition'>
@@ -255,8 +299,9 @@ export const SeeRoutine = () => {
                     exercises={exercises}
                     count={count}
                     completed={completed}
-                    onIncrement={(i) => { increment(i); startTimer() }}
+                    onIncrement={(i) => { increment(i); if (autoRest) startTimer() }}
                     onToggleComplete={handleComplete}
+                    ultimos={ultimos}
                 />
             )}
 
@@ -300,6 +345,9 @@ export const SeeRoutine = () => {
                                             <span className='text-ink-faint'>·</span>
                                             <span className='tabular-nums'>{e.series} × {e.repetitions}</span>
                                         </div>
+                                        <div className='mt-1'>
+                                            <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} />
+                                        </div>
                                     </div>
 
                                     <button
@@ -329,7 +377,7 @@ export const SeeRoutine = () => {
 
                                     <button
                                         type='button'
-                                        onClick={() => { increment(index); startTimer() }}
+                                        onClick={() => { increment(index); if (autoRest) startTimer() }}
                                         className='px-4 py-2 rounded-lg text-sm font-semibold shrink-0
                                           bg-accent text-on-accent hover:bg-accent-hover transition'
                                     >
@@ -343,6 +391,39 @@ export const SeeRoutine = () => {
             ) : exercises.length === 0 ? (
                 <p className="text-center text-ink-muted py-12">{t('train.noData')}</p>
             ) : null}
+
+            {/* Cerrar el entrenamiento. Siempre disponible: podes terminar
+                aunque no hayas completado todo, y se destaca cuando si lo
+                hiciste. */}
+            {exercises.length > 0 && (
+                <button
+                    type="button"
+                    onClick={() => setFinishOpen(true)}
+                    className={`w-full flex items-center justify-center gap-2 mt-6 px-4 py-3.5
+                        rounded-xl font-semibold transition
+                        ${doneCount === exercises.length
+                            ? 'bg-success text-on-accent hover:opacity-90'
+                            : 'border border-line text-ink-muted hover:text-accent hover:border-accent'}`}
+                >
+                    <Flag size={18} />
+                    {t('track.finish')}
+                </button>
+            )}
+
+            <FinishWorkout
+                open={finishOpen}
+                onClose={({ guardado }) => {
+                    setFinishOpen(false)
+                    // Al guardar se va al progreso: ahi se ve el efecto en la
+                    // racha, que es la recompensa de haber registrado.
+                    if (guardado) navigate('/progress')
+                }}
+                routine={routine}
+                exercises={exercises}
+                count={count}
+                completed={completed}
+                startedAt={startedAt}
+            />
         </div>
     )
 }

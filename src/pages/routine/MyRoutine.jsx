@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
-import { Dumbbell, Edit, MoreVertical, Plus, Timer, Trash, X } from 'lucide-react'
+import { Copy, Dumbbell, Edit, MoreVertical, Plus, Timer, Trash, X } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 
@@ -13,6 +13,7 @@ export const MyRoutine = () => {
   const [menu, setMenu] = useState(null)
   const navigate = useNavigate();
   const [loadingDelete, setLoadingDelete] = useState(null)
+  const [loadingCopy, setLoadingCopy] = useState(null)
   const [loading, setLoading] = useState(false)
 
 
@@ -51,6 +52,29 @@ export const MyRoutine = () => {
 
   const handleEdit = (routine) => {
     navigate(`/editRoutine/${routine.id}`, { state: { routine } })
+  }
+
+  /* Duplicar: para armar variantes sin volver a cargar todos los ejercicios. */
+  const handleDuplicate = async (routine) => {
+    const token = getToken()
+    if (!token) return
+    setLoadingCopy(routine.id)
+    try {
+      const res = await fetch(`${BASE_URL}/routine/duplicateRoutine/${routine.id}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name: `${routine.name} ${t('routine.copySuffix')}` }),
+      })
+      if (!res.ok) return
+      const copia = await res.json()
+      // Se inserta al final para no desordenar lo que el usuario esta mirando.
+      setRoutines(prev => [...prev, copia])
+      setMenu(null)
+    } catch (error) {
+      console.error('Error duplicando la rutina: ', error)
+    } finally {
+      setLoadingCopy(null)
+    }
   }
 
   const handleDelete = async (routineId) => {
@@ -199,6 +223,14 @@ export const MyRoutine = () => {
                         className='flex items-center gap-2.5 w-full px-3 py-2 text-sm
                           text-ink-muted hover:text-ink hover:bg-sunken transition'>
                         <Edit size={16} /> {t('routine.edit')}
+                      </button>
+
+                      <button onClick={() => handleDuplicate(routine)}
+                        disabled={loadingCopy === routine.id}
+                        className='flex items-center gap-2.5 w-full px-3 py-2 text-sm
+                          text-ink-muted hover:text-ink hover:bg-sunken transition disabled:opacity-50'>
+                        <Copy size={16} />
+                        {loadingCopy === routine.id ? t('routine.duplicating') : t('routine.duplicate')}
                       </button>
 
                       <button

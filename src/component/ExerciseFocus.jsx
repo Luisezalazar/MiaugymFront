@@ -3,6 +3,7 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { ExerciseFrame } from './ExerciseFrame'
 import { formatWeight } from '../services/format'
 import { useLang } from '../context/language'
+import { LastTime } from './LastTime'
 
 /*
   Vista de enfoque: un ejercicio por pantalla.
@@ -38,6 +39,7 @@ export const ExerciseFocus = ({
     completed,
     onIncrement,
     onToggleComplete,
+    ultimos = {},
 }) => {
     const scroller = useRef(null)
     const { t } = useLang()
@@ -154,6 +156,9 @@ export const ExerciseFocus = ({
                                     <p className="text-sm text-ink-muted mt-1 tabular-nums">
                                         {formatWeight(e.weight)} · {e.series} × {e.repetitions}
                                     </p>
+                                    <div className="flex justify-center mt-2">
+                                        <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} size="lg" />
+                                    </div>
                                 </div>
 
                                 {/* Progreso de series, grande para leer de reojo */}

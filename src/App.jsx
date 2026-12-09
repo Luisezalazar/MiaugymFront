@@ -21,6 +21,8 @@ import { CalculatorFoods } from './pages/calculator/CalculatorFoods'
 import { CreateGoal } from './pages/weightgoal/CreateGoal'
 import { WeightGoal } from './pages/weightgoal/WeightGoal'
 import { EditGoal } from './pages/weightgoal/EditGoal'
+import { Progress } from './pages/progress/Progress'
+import { OfflineBadge } from './component/OfflineBadge'
 
 export const App = () => {
   return (
@@ -49,6 +51,8 @@ export const App = () => {
             <Route path='/goal' element={<ProtectedRoute><WeightGoal /></ProtectedRoute>} />
             <Route path='/createGoal' element={<ProtectedRoute><CreateGoal /></ProtectedRoute>} />
             <Route path='/editGoal/:id' element={<ProtectedRoute><EditGoal /></ProtectedRoute>} />
+            {/* Seguimiento */}
+            <Route path='/progress' element={<ProtectedRoute><Progress /></ProtectedRoute>} />
             {/* Login */}
             <Route path='/*' element={<LogIn />} />
             <Route path='/signup' element={<Register />} />
@@ -56,6 +60,9 @@ export const App = () => {
           </Routes>
         </main>
         <Footer />
+
+        {/* Avisa si quedaron entrenamientos sin subir */}
+        <OfflineBadge />
       </AuthProvider>
     </>
   )

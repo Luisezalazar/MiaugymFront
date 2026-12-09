@@ -9,5 +9,27 @@ export default defineConfig({
     registerType: 'autoUpdate',
     includeAssets: ['apple-touch-icon.png'],
     manifest: '/manifest.json',
+    workbox: {
+      /*
+        Lecturas de la API en cache: con el telefono sin senal la rutina
+        sigue abriendose con lo ultimo que se vio, en vez de una pantalla
+        vacia. Las escrituras NO se cachean: van por la cola de outbox.js,
+        que da aviso en pantalla de lo que falta subir.
+      */
+      runtimeCaching: [
+        {
+          urlPattern: ({ url, request }) =>
+            request.method === 'GET' && /\/api\/(routine|exercise|session)\//.test(url.pathname),
+          handler: 'NetworkFirst',
+          options: {
+            cacheName: 'miaugym-api',
+            // Si no hay red en 5s se sirve el cache en vez de dejar girando.
+            networkTimeoutSeconds: 5,
+            expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 14 },
+            cacheableResponse: { statuses: [200] },
+          },
+        },
+      ],
+    },
   })],
 })

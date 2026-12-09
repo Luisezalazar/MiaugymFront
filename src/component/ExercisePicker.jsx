@@ -14,7 +14,7 @@ import { BASE_URL } from '../services/apiConfig'
 */
 export const ExercisePicker = ({ open, onClose, onSelect }) => {
     const { getToken } = useAuth()
-    const { t } = useLang()
+    const { t, lang } = useLang()
 
     const [search, setSearch] = useState('')
     const [muscle, setMuscle] = useState('')
@@ -49,6 +49,7 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
         if (muscle) params.set('muscle', muscle)
         if (equipment) params.set('equipment', equipment)
         params.set('limit', '60')
+        params.set('lang', lang)
 
         const timer = setTimeout(() => {
             fetch(`${BASE_URL}/exercise/getExercises?${params}`, {
@@ -64,7 +65,7 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
         }, 250)
 
         return () => clearTimeout(timer)
-    }, [open, search, muscle, equipment, BASE_URL, getToken])
+    }, [open, search, muscle, equipment, lang, BASE_URL, getToken])
 
     // Cerrar con Escape.
     useEffect(() => {
@@ -134,7 +135,7 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
                         >
                             <option value="">{t('catalog.allMuscles')}</option>
                             {filters.muscles.map(m => (
-                                <option key={m.value} value={m.value}>{m.value} ({m.count})</option>
+                                <option key={m.value} value={m.value}>{(lang === 'es' ? m.labelEs : m.label) || m.value} ({m.count})</option>
                             ))}
                         </select>
 
@@ -147,7 +148,7 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
                         >
                             <option value="">{t('catalog.allEquipment')}</option>
                             {filters.equipment.map(e => (
-                                <option key={e.value} value={e.value}>{e.value} ({e.count})</option>
+                                <option key={e.value} value={e.value}>{(lang === 'es' ? e.labelEs : e.label) || e.value} ({e.count})</option>
                             ))}
                         </select>
                     </div>
@@ -173,15 +174,17 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
                                 <li key={ex.id}>
                                     <button
                                         type="button"
-                                        onClick={() => { onSelect(ex); onClose() }}
+                                        onClick={() => { onSelect({ ...ex, name: (lang === 'es' && ex.nameEs) || ex.name }); onClose() }}
                                         className="w-full flex items-center gap-3 p-3 rounded-xl text-left
                                             bg-sunken border border-line hover:border-accent transition"
                                     >
                                         <ExerciseFrame slug={ex.slug} size={52} />
                                         <div className="min-w-0">
-                                            <div className="font-medium text-ink truncate">{ex.name}</div>
+                                            <div className="font-medium text-ink truncate">{(lang === 'es' && ex.nameEs) || ex.name}</div>
                                             <div className="text-xs text-ink-muted mt-0.5 truncate">
-                                                {ex.primaryMuscle} · {ex.equipment}
+                                                {(lang === 'es' && ex.primaryMuscleEs) || ex.primaryMuscle}
+                                                {' · '}
+                                                {(lang === 'es' && ex.equipmentEs) || ex.equipment}
                                             </div>
                                         </div>
                                     </button>

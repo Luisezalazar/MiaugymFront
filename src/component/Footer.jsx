@@ -9,6 +9,7 @@ const linkDefs = [
     { key: 'nav.calculatorFoods', href: "/calculatorFoods" },
     { key: 'nav.meals', href: "/food" },
     { key: 'nav.weightGoal', href: "/goal" },
+    { key: 'nav.progress', href: "/progress" },
 ]
 
 export const Footer = () => {
