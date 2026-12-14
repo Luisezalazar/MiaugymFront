@@ -1,6 +1,7 @@
 import React from 'react'
 import { History, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { useLang } from '../context/language'
+import { formatSets } from '../services/format'
 
 /*
   "La vez pasada hiciste 70 kg."
@@ -33,9 +34,12 @@ export const LastTime = ({ registro, pesoPlaneado, size = 'sm' }) => {
         <div className={`flex items-center gap-1.5 ${texto} text-ink-muted`}>
             <History size={size === 'lg' ? 15 : 13} className="shrink-0 text-ink-faint" />
             <span className="tabular-nums">
-                {t('track.lastTime')}: {registro.weight ? `${registro.weight} kg` : '—'}
-                {' · '}
-                {registro.completedSets}/{registro.plannedSets}
+                {t('track.lastTime')}:{' '}
+                {/* Con peso por serie se ve cada una; los registros viejos
+                    solo tienen un peso para todo el ejercicio. */}
+                {registro.setWeights?.length
+                    ? formatSets(registro.setWeights)
+                    : <>{registro.weight ? `${registro.weight} kg` : '—'} · {registro.completedSets}/{registro.plannedSets}</>}
             </span>
             {comparable && actual !== anterior && (
                 <Flecha size={size === 'lg' ? 15 : 13} className={`shrink-0 ${tono}`} />

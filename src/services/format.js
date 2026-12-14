@@ -23,3 +23,28 @@ export const formatWeight = (weight) => {
     // Cualquier otra cosa se muestra tal cual: "corporal", "banda", etc.
     return raw
 }
+
+/**
+ * Resumen corto del peso de cada serie.
+ *
+ *   ["60","60","60"]   -> "60 kg × 3"
+ *   ["60","60","62,5"] -> "60 · 60 · 62,5 kg"
+ *   ["corporal","corporal"] -> "corporal × 2"
+ *
+ * Si todas son iguales se agrupan: es el caso mas comun y repetir el mismo
+ * numero cuatro veces no dice nada.
+ */
+export const formatSets = (setWeights) => {
+    const series = (setWeights || []).map(w => String(w ?? '').trim()).filter(Boolean)
+    if (series.length === 0) return ''
+
+    const numerico = (w) => /^\d+([.,]\d+)?$/.test(w)
+    const todasIguales = series.every(w => w === series[0])
+
+    if (todasIguales) {
+        const peso = numerico(series[0]) ? `${series[0]} kg` : series[0]
+        return series.length === 1 ? peso : `${peso} × ${series.length}`
+    }
+    const todasNumericas = series.every(numerico)
+    return todasNumericas ? `${series.join(' · ')} kg` : series.join(' · ')
+}

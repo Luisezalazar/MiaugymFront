@@ -5,15 +5,33 @@ import { useLang } from '../context/language'
 import { BASE_URL } from '../services/apiConfig'
 import { fechaLocal } from '../services/localDate'
 import { encolar } from '../services/outbox'
-import { ExerciseFrame } from './ExerciseFrame'
+import { EjercicioSeries } from './workout/SetsEditor'
+import { aRegistro } from './workout/setsModel'
 
 /*
-  Cierre del entrenamiento.
+  Cierre del entrenamiento, con el peso de cada serie.
 
-  El peso viene precargado con el del plan, porque lo normal es que coincida:
-  se corrige solo si ese dia levantaste distinto. Las series completadas salen
-  del contador que ya se llevaba en pantalla.
+  Cada serie arranca con el peso del plan, asi que en el caso comun no hay
+  nada que tocar: se confirma y listo. Solo se corrige la serie donde
+  cambiaste el peso.
+
+  El formulario de cada ejercicio es EjercicioSeries, compartido con la
+  pantalla de editar un entrenamiento.
 */
+
+/*
+  Cuantas series se marcan como hechas al abrir.
+
+  Si usaste el contador durante el entrenamiento, eso manda: es lo que hiciste
+  de verdad. Si no lo tocaste (contador en 0), se marcan todas las planeadas,
+  que es lo que normalmente pasa.
+*/
+const seriesIniciales = (plan, contador) => {
+    const hechas = contador > 0 ? contador : plan
+    const total = Math.max(plan, contador, 1)
+    return { hechas, total }
+}
+
 export const FinishWorkout = ({ open, onClose, routine, exercises, count, completed, startedAt }) => {
     const { getToken } = useAuth()
     const { t } = useLang()
@@ -28,21 +46,29 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, count, comple
         if (!open) return
         setError('')
         setNotas('')
-        setFilas(exercises.map((e, i) => ({
-            name: e.name,
-            exerciseId: e.exerciseId ?? null,
-            slug: e.exercise?.slug ?? null,
-            weight: String(e.weight ?? ''),
-            plannedSets: parseInt(e.series) || 0,
-            completedSets: count[i] || 0,
-            repetitions: String(e.repetitions ?? ''),
-            hecho: Boolean(completed[i]),
-        })))
+        setFilas(exercises.map((e, i) => {
+            const plan = parseInt(e.series) || 0
+            const peso = String(e.weight ?? '').trim()
+            const { hechas, total } = seriesIniciales(plan, count[i] || 0)
+            return {
+                name: e.name,
+                exerciseId: e.exerciseId ?? null,
+                slug: e.exercise?.slug ?? null,
+                pesoPlan: peso,
+                plannedSets: plan,
+                repetitions: String(e.repetitions ?? ''),
+                hecho: Boolean(completed[i]),
+                series: Array.from({ length: total }, (_, s) => ({
+                    peso,
+                    hecha: s < hechas,
+                    editada: false,
+                })),
+            }
+        }))
     }, [open, exercises, count, completed])
 
-    const cambiar = (i, campo, valor) => {
-        setFilas(prev => prev.map((f, j) => (j === i ? { ...f, [campo]: valor } : f)))
-    }
+    const actualizarFila = (i, fila) =>
+        setFilas(prev => prev.map((f, fi) => (fi === i ? fila : f)))
 
     const guardar = async () => {
         const token = getToken()
@@ -58,14 +84,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, count, comple
             localDate: fechaLocal(),
             notes: notas.trim() || null,
             startedAt: startedAt ? new Date(startedAt).toISOString() : undefined,
-            logs: filas.map(f => ({
-                name: f.name,
-                exerciseId: f.exerciseId,
-                weight: f.weight,
-                completedSets: parseInt(f.completedSets) || 0,
-                plannedSets: f.plannedSets,
-                repetitions: f.repetitions,
-            })),
+            logs: filas.map(aRegistro),
         }
 
         try {
@@ -100,7 +119,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, count, comple
 
     if (!open) return null
 
-    const seriesHechas = filas.reduce((n, f) => n + (parseInt(f.completedSets) || 0), 0)
+    const seriesHechas = filas.reduce((n, f) => n + f.series.filter(s => s.hecha).length, 0)
 
     return (
         <div
@@ -139,58 +158,23 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, count, comple
                 )}
 
                 <p className="px-5 pb-3 text-sm text-ink-muted border-b border-line">
-                    {t('track.confirmHint')}
+                    {t('track.setsHint')}
                 </p>
 
                 <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
                     {filas.map((f, i) => (
-                        <div key={i} className={`p-3 rounded-xl border bg-sunken
-                            ${f.hecho ? 'border-success' : 'border-line'}`}>
-                            <div className="flex items-center gap-3">
-                                <ExerciseFrame slug={f.slug} size={40} />
-                                <div className="min-w-0 flex-1">
-                                    <div className="font-medium text-ink truncate">{f.name}</div>
-                                    <div className="text-xs text-ink-muted mt-0.5 tabular-nums">
-                                        {t('track.planned')}: {f.plannedSets} × {f.repetitions}
-                                    </div>
-                                </div>
-                                {f.hecho && <Check size={18} className="text-success shrink-0" />}
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-2 mt-3">
-                                <div>
-                                    <label className="block text-xs font-medium mb-1 text-ink-muted">
-                                        {t('form.weight')} (kg)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        value={f.weight}
-                                        onChange={(e) => cambiar(i, 'weight', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-lg bg-raised border border-line text-ink
-                                            focus:outline-none focus:ring-2 focus:ring-accent transition"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-medium mb-1 text-ink-muted">
-                                        {t('track.setsDone')}
-                                    </label>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        value={f.completedSets}
-                                        onChange={(e) => cambiar(i, 'completedSets', e.target.value)}
-                                        className="w-full px-3 py-2 rounded-lg bg-raised border border-line text-ink
-                                            focus:outline-none focus:ring-2 focus:ring-accent transition"
-                                    />
-                                </div>
-                            </div>
-                        </div>
+                        <EjercicioSeries
+                            key={i}
+                            fila={f}
+                            resaltado={f.hecho}
+                            onChange={(fila) => actualizarFila(i, fila)}
+                        />
                     ))}
                 </div>
 
                 {/* Nota libre: es lo que explica un bajon cuando mirás el
                     historial semanas despues. */}
-                <div className="px-5 pb-4">
+                <div className="px-5 pb-4 pt-1">
                     <label htmlFor="notas" className="block text-xs font-medium mb-1.5 text-ink-muted">
                         {t('track.notes')}
                     </label>

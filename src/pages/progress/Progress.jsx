@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Flame, Trophy, CalendarDays, Dumbbell, Medal, BarChart3, Trash2, StickyNote, ChevronDown } from 'lucide-react'
+import { Flame, Trophy, CalendarDays, Dumbbell, Medal, BarChart3, Trash2, StickyNote, ChevronDown, Pencil } from 'lucide-react'
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { fechaLocal, sumarDias, diaDeSemana } from '../../services/localDate'
 import { ProgressChart } from '../../component/ProgressChart'
+import { formatSets } from '../../services/format'
+import { EditWorkout } from '../../component/workout/EditWorkout'
 
 const SEMANAS = 20   // ~5 meses: entra en una pantalla sin scroll horizontal en desktop
 
@@ -39,18 +41,24 @@ export const Progress = () => {
     // Ejercicio cuyo grafico esta abierto, con su historial ya cargado.
     const [abierto, setAbierto] = useState(null)
     const [historial, setHistorial] = useState([])
+    // Entrenamiento que se esta editando (null = ninguno).
+    const [editando, setEditando] = useState(null)
 
     const hoy = useMemo(() => fechaLocal(), [])
     const semanas = useMemo(() => construirCalendario(hoy), [hoy])
 
-    useEffect(() => {
+    /*
+      Carga todo junto. Se reusa despues de editar o borrar un entrenamiento,
+      porque eso mueve la racha, los puntos, los records y el volumen.
+    */
+    const cargar = useCallback(({ silencioso = false } = {}) => {
         const token = getToken()
-        if (!token) return
+        if (!token) return Promise.resolve()
 
         const headers = { Authorization: `Bearer ${token}` }
-        setCargando(true)
+        if (!silencioso) setCargando(true)
 
-        Promise.all([
+        return Promise.all([
             // today va como parametro: el servidor esta en UTC y no puede
             // saber si la racha del usuario sigue viva.
             fetch(`${BASE_URL}/session/getStats?today=${hoy}`, { headers }).then(r => r.ok ? r.json() : null),
@@ -65,6 +73,13 @@ export const Progress = () => {
             .catch(err => console.error('Error cargando el progreso:', err))
             .finally(() => setCargando(false))
     }, [getToken, hoy])
+
+    useEffect(() => { cargar() }, [cargar])
+
+    const cerrarEdicion = useCallback(({ guardado }) => {
+        setEditando(null)
+        if (guardado) cargar({ silencioso: true })
+    }, [cargar])
 
     // Dia -> cantidad de series, para graduar la intensidad del color.
     const porDia = useMemo(() => {
@@ -103,15 +118,10 @@ export const Progress = () => {
                 headers: { Authorization: `Bearer ${token}` },
             })
             if (!r.ok) return
-            // Se recarga todo: borrar una sesion mueve racha, puntos y volumen.
+            // Se saca ya de la lista y se recarga el resto: borrar una sesion
+            // mueve racha, puntos y volumen.
             setSessions(prev => prev.filter(x => x.id !== id))
-            const headers = { Authorization: `Bearer ${token}` }
-            const [st, rec] = await Promise.all([
-                fetch(`${BASE_URL}/session/getStats?today=${hoy}`, { headers }).then(x => x.ok ? x.json() : null),
-                fetch(`${BASE_URL}/session/getRecords`, { headers }).then(x => x.ok ? x.json() : null),
-            ])
-            if (st) setStats(st)
-            if (rec) setRecords(rec)
+            await cargar({ silencioso: true })
         } catch (err) {
             console.error('Error borrando la sesion:', err)
         }
@@ -348,6 +358,16 @@ export const Progress = () => {
                                             )}
                                             <button
                                                 type="button"
+                                                onClick={() => setEditando(s)}
+                                                aria-label={t('track.editSession')}
+                                                title={t('track.editSession')}
+                                                className="p-2 rounded-lg border border-line text-ink-faint
+                                                    hover:text-accent hover:border-accent hover:bg-accent-soft transition"
+                                            >
+                                                <Pencil size={16} />
+                                            </button>
+                                            <button
+                                                type="button"
                                                 onClick={() => borrarSesion(s.id)}
                                                 aria-label={t('track.deleteSession')}
                                                 title={t('track.deleteSession')}
@@ -372,7 +392,9 @@ export const Progress = () => {
                                                 <li key={l.id} className="flex justify-between gap-3 text-sm">
                                                     <span className="text-ink-muted truncate">{l.name}</span>
                                                     <span className="text-ink-faint shrink-0 tabular-nums">
-                                                        {l.weight ? `${l.weight} kg · ` : ''}{l.completedSets}/{l.plannedSets}
+                                                        {l.setWeights?.length
+                                                            ? `${formatSets(l.setWeights)} · ${l.completedSets}/${l.plannedSets}`
+                                                            : `${l.weight ? `${l.weight} kg · ` : ''}${l.completedSets}/${l.plannedSets}`}
                                                     </span>
                                                 </li>
                                             ))}
@@ -384,6 +406,8 @@ export const Progress = () => {
                     </ul>
                 )}
             </section>
+
+            <EditWorkout sesion={editando} onClose={cerrarEdicion} />
         </div>
     )
 }

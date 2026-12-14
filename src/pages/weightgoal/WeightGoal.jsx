@@ -1,15 +1,15 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
 import { X } from "lucide-react"
-import { Edit, Images, Plus, Scale, Trash2 } from "lucide-react"
+import { ArrowRight, Edit, Images, Plus, Scale, Trash2 } from "lucide-react"
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 
 export const WeightGoal = () => {
   const [goal, setGoal] = useState([])
   const { user, getToken } = useAuth()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [loading, setLoading] = useState(false)
 
   // Modal single image
@@ -53,7 +53,7 @@ export const WeightGoal = () => {
 
   //DeleteGoal
   const handleDeleteGoal = async (goalId) => {
-    if (!confirm("Are you sure you want to delete this record?")) return
+    if (!window.confirm(t('goal.confirmDelete'))) return
     const token = await getToken()
     try {
       const res = await fetch(`${BASE_URL}/goals/deleteGoal/${goalId}`, {
@@ -90,7 +90,8 @@ export const WeightGoal = () => {
     setCurrentIndex(0)
     setTouchStartX(null)
     setTouchEndX(null)
-    setSelectedCompareImages([])
+    // Antes tambien vaciaba la seleccion del comparador: marcabas una foto,
+    // abrias otra para verla grande, cerrabas, y la marca desaparecia.
   }
 
   const nextImage = (e) => {
@@ -120,18 +121,54 @@ export const WeightGoal = () => {
   }
 
 
-  // Comparison selection
-  const toggleCompareImage = (img) => {
+  /*
+    Seleccion para comparar. Se guarda junto con la fecha y el peso del
+    registro: antes la comparacion mostraba dos fotos sueltas y no habia forma
+    de saber cual era el antes y cual el despues.
+  */
+  const toggleCompareImage = (img, registro) => {
     setSelectedCompareImages((prev) => {
       if (prev.find((i) => i.id === img.id)) {
         return prev.filter((i) => i.id !== img.id)
       } else if (prev.length < 2) {
-        return [...prev, img]
+        return [...prev, { ...img, goalId: registro.id, date: registro.date, weight: registro.weight }]
       } else {
         return prev
       }
     })
   }
+
+  // Siempre en orden cronologico, sin importar cual se toco primero.
+  const comparacion = useMemo(() => {
+    if (selectedCompareImages.length !== 2) return null
+    const [antes, despues] = [...selectedCompareImages]
+      .sort((a, b) => new Date(a.date) - new Date(b.date))
+    const mismoRegistro = antes.goalId === despues.goalId
+    const pesoA = Number(String(antes.weight).replace(',', '.'))
+    const pesoB = Number(String(despues.weight).replace(',', '.'))
+    const delta = Number.isFinite(pesoA) && Number.isFinite(pesoB)
+      ? Math.round((pesoB - pesoA) * 10) / 10
+      : null
+    const dias = Math.round((new Date(despues.date) - new Date(antes.date)) / 86400000)
+    return { antes, despues, mismoRegistro, delta, dias }
+  }, [selectedCompareImages])
+
+  const cerrarComparacion = () => setSelectedCompareImages([])
+
+  // Escape cierra lo que este abierto.
+  useEffect(() => {
+    if (!isOpen && !comparacion) return
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      if (comparacion) cerrarComparacion()
+      else closeModal()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [isOpen, comparacion])
+
+  const fechaLarga = (iso) => new Date(iso).toLocaleDateString(
+    lang === 'es' ? 'es-AR' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })
 
   const hasImages = goal.some((g) => g.images?.length)
 
@@ -188,7 +225,7 @@ export const WeightGoal = () => {
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="text-xs text-ink-faint">
-                    {new Date(g.date).toLocaleDateString('es-AR')}
+                    {fechaLarga(g.date)}
                   </div>
                   <h2 className="font-semibold text-ink mt-0.5 break-words">{g.objective}</h2>
                 </div>
@@ -236,7 +273,7 @@ export const WeightGoal = () => {
                           aria-label={t('goal.selectCompare')}
                           className="absolute top-1.5 left-1.5 w-4 h-4 cursor-pointer accent-current text-accent"
                           checked={picked}
-                          onChange={() => toggleCompareImage(img)}
+                          onChange={() => toggleCompareImage(img, g)}
                         />
                       </div>
                     )
@@ -273,7 +310,8 @@ export const WeightGoal = () => {
         >
           {selectedImages.length > 1 && (
             <button
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-ink text-3xl sm:text-5xl font-bold p-3 bg-black/40 rounded-full"
+              aria-label={t('goal.prevImage')}
+              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white text-3xl sm:text-5xl font-bold p-3 bg-black/40 rounded-full"
               onClick={(e) => { e.stopPropagation(); prevImage(e) }}
             >
               ‹
@@ -281,7 +319,8 @@ export const WeightGoal = () => {
           )}
           {selectedImages.length > 1 && (
             <button
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-ink text-3xl sm:text-5xl font-bold p-3 bg-black/40 rounded-full"
+              aria-label={t('goal.nextImage')}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white text-3xl sm:text-5xl font-bold p-3 bg-black/40 rounded-full"
               onClick={(e) => { e.stopPropagation(); nextImage(e) }}
             >
               ›
@@ -302,7 +341,8 @@ export const WeightGoal = () => {
             />
           </div>
           <button
-            className="absolute top-4 right-4 text-ink sm:text-4xl font-bold bg-black/40 rounded-full p-2"
+            aria-label={t('catalog.close')}
+            className="absolute top-4 right-4 text-white bg-black/40 rounded-full p-2"
             onClick={(e) => { e.stopPropagation(); closeModal() }}
           >
             <X size={40} />
@@ -311,28 +351,69 @@ export const WeightGoal = () => {
       )}
 
 
-      {/* Comparison Modal */}
-      {selectedCompareImages.length === 2 && (
-        <div className="fixed inset-0 bg-black/80 flex flex-col items-center justify-center z-50 p-4 overflow-auto">
-          <button
-            className="absolute top-4 right-4 text-ink bg-black/40 rounded-full p-2"
-            onClick={() => setSelectedCompareImages([])}
-          >
-            <X size={40} />
-          </button>
+      {/* Comparacion: antes y despues, con fecha, peso y diferencia */}
+      {comparacion && (
+        <div
+          className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 overflow-y-auto"
+          onClick={cerrarComparacion}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('goal.comparing')}
+        >
+          <div className="min-h-full flex flex-col items-center justify-center p-4 sm:p-8"
+            onClick={(e) => e.stopPropagation()}>
 
-          <h2 className="text-ink text-2xl font-bold mb-6">{t('goal.comparing')}</h2>
+            <div className="w-full max-w-4xl flex items-center justify-between gap-4 mb-4">
+              <h2 className="text-white text-xl sm:text-2xl font-bold">{t('goal.comparing')}</h2>
+              <button
+                aria-label={t('catalog.close')}
+                className="text-white bg-white/10 hover:bg-white/20 rounded-full p-2 transition"
+                onClick={cerrarComparacion}
+              >
+                <X size={24} />
+              </button>
+            </div>
 
-          <div className="flex flex-wrap justify-center gap-8 px-4">
-            {selectedCompareImages.map((img) => (
-              <div key={img.id} className="text-center text-ink">
-                <img
-                  src={img.url}
-                  alt="Goal"
-                  className="w-full h-80 object-cover rounded-lg border-4 border-white shadow-lg"
-                />
+            {/* Dos columnas siempre, tambien en el celular: compararlas
+                una debajo de la otra obliga a scrollear entre ambas. */}
+            <div className="w-full max-w-4xl grid grid-cols-2 gap-3 sm:gap-6">
+              {[comparacion.antes, comparacion.despues].map((img, i) => (
+                <figure key={img.id} className="min-w-0">
+                  {/* object-contain: object-cover recortaba la foto, y en una
+                      foto de progreso lo recortado es justo el cuerpo. */}
+                  <div className="aspect-[3/4] bg-white/5 rounded-xl overflow-hidden">
+                    <img src={img.url} alt="" className="w-full h-full object-contain" />
+                  </div>
+                  <figcaption className="mt-2.5 text-white">
+                    {!comparacion.mismoRegistro && (
+                      <div className="text-xs font-semibold uppercase tracking-wider text-white/60">
+                        {i === 0 ? t('goal.before') : t('goal.after')}
+                      </div>
+                    )}
+                    <div className="text-xl sm:text-2xl font-bold tabular-nums mt-0.5">{img.weight} kg</div>
+                    <div className="text-xs sm:text-sm text-white/70">{fechaLarga(img.date)}</div>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+
+            {/* La diferencia es el dato que la comparacion viene a mostrar */}
+            {!comparacion.mismoRegistro && comparacion.delta !== null && (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2.5
+                rounded-2xl bg-white/10 text-white text-sm">
+                <span className="tabular-nums">{comparacion.antes.weight} kg</span>
+                <ArrowRight size={16} className="text-white/60" />
+                <span className="tabular-nums">{comparacion.despues.weight} kg</span>
+                <span className="w-px h-4 bg-white/20" />
+                <span className="font-semibold tabular-nums">
+                  {comparacion.delta > 0 ? '+' : ''}
+                  {comparacion.delta.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')} kg
+                </span>
+                <span className="text-white/60">
+                  {t('goal.inDays').replace('{n}', comparacion.dias)}
+                </span>
               </div>
-            ))}
+            )}
           </div>
         </div>
       )}

@@ -84,6 +84,12 @@ html,
 body {
     background-color: var(--color-surface);
     color: var(--color-ink);
+    /* index.html usa viewport-fit=cover para que la barra inferior respete el
+       indicador de inicio del iPhone. Eso tambien extiende la pagina bajo el
+       notch en horizontal: estos margenes la devuelven a la zona segura.
+       Valen 0 en cualquier pantalla sin notch. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
 }
 
 /* La app siempre ocupa la altura completa: evita que el footer suba

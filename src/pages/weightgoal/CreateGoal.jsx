@@ -4,6 +4,7 @@ import { useAuth } from '../../context/auth'
 import { Info } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
+import { validarFotos, mensajeDeError } from '../../services/goalPhotos'
 
 export const CreateGoal = () => {
 
@@ -12,6 +13,7 @@ export const CreateGoal = () => {
     const [images, setImages] = useState([])
     const [imagePreviews, setImagePreviews] = useState([])
     const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
     const { t } = useLang()
 
     const { user, getToken } = useAuth()
@@ -25,6 +27,11 @@ export const CreateGoal = () => {
 
     const handleFileChange = (e) => {
         const files = Array.from(e.target.files)
+        // El input se limpia para poder volver a elegir el mismo archivo.
+        e.target.value = ''
+        const problema = validarFotos([...images, ...files])
+        if (problema) { setError(mensajeDeError(problema, t)); return }
+        setError('')
         setImages(prev => [...prev, ...files])
 
         const previews = files.map(file => ({
@@ -72,6 +79,7 @@ export const CreateGoal = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        setError('')
         setLoading(true)
 
         const token = getToken()
@@ -95,13 +103,15 @@ export const CreateGoal = () => {
                 body: formData
             })
 
-            const data = await response.json()
-            if (response.ok) {
-                console.log("Goal created:", data.goal)
-                setTimeout(() => navigate("/goal"), 1000)
+            const data = await response.json().catch(() => ({}))
+            if (!response.ok) {
+                setError(mensajeDeError(data.code, t))
+                return
             }
-        } catch (error) {
-            console.error("Error creating goal:", error)
+            navigate("/goal")
+        } catch (err) {
+            console.error("Error creating goal:", err)
+            setError(t('goal.errNetwork'))
         } finally {
             setLoading(false)
         }
@@ -113,6 +123,14 @@ export const CreateGoal = () => {
                 onSubmit={handleSubmit}
                 className='max-w-4xl mx-auto p-6 bg-raised rounded-lg shadow-lg'
             >
+                {/* Antes los errores solo iban a la consola: si el back
+                    rechazaba, el boton se apagaba y no pasaba nada. */}
+                {error && (
+                    <div role="alert" className='mb-4 p-3 rounded-lg bg-danger-soft border border-danger text-danger text-sm'>
+                        {error}
+                    </div>
+                )}
+
                 <h1 className='text-center text-2xl font-bold mb-6'>
                     {t('goal.create')}
                 </h1>

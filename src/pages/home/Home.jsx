@@ -113,7 +113,7 @@ export const Home = () => {
       <div>
         <button
           onClick={handleInstallClick}
-          className="fixed bottom-4 right-4 bg-accent text-on-accent border-2 drop-shadow-black drop-shadow-lg font-semibold p-3 rounded-full shadow-lg"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4 right-4 bg-accent text-on-accent border-2 drop-shadow-black drop-shadow-lg font-semibold p-3 rounded-full shadow-lg"
         >
           {t('home.install')}
         </button>

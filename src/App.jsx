@@ -23,6 +23,7 @@ import { WeightGoal } from './pages/weightgoal/WeightGoal'
 import { EditGoal } from './pages/weightgoal/EditGoal'
 import { Progress } from './pages/progress/Progress'
 import { OfflineBadge } from './component/OfflineBadge'
+import { BottomNav } from './component/nav/BottomNav'
 
 export const App = () => {
   return (
@@ -60,6 +61,10 @@ export const App = () => {
           </Routes>
         </main>
         <Footer />
+
+        {/* Pestañas del celular. Va despues del footer porque incluye un
+            espaciador que tiene que quedar al final de la pagina. */}
+        <BottomNav />
 
         {/* Avisa si quedaron entrenamientos sin subir */}
         <OfflineBadge />
