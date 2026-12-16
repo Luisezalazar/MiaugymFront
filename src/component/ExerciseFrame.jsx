@@ -1,6 +1,9 @@
 import React from 'react'
 import { Dumbbell } from 'lucide-react'
 import { frameUrl } from '../services/exerciseImages'
+import { useVistaMichi } from '../services/michi'
+import { tieneMichi } from './michi/poses'
+import { MichiFrame } from './michi/MichiFrame'
 
 /*
   Dibuja un frame del catalogo.
@@ -9,9 +12,19 @@ import { frameUrl } from '../services/exerciseImages'
   en el tema oscuro y desaparecen en el claro. Por eso se usan como mascara
   CSS y el color lo pone el fondo del div, que sale de los tokens del tema.
   Asi el mismo archivo sirve en los dos temas.
+
+  Con la Vista Michi prendida, los ejercicios que tienen version michi se
+  dibujan con el gato; el resto sigue con la ilustracion del catalogo.
+  `frameCount` hace falta para repartir la pose: sin `index` se muestra la
+  pose mas representativa (para las miniaturas).
 */
-export const ExerciseFrame = ({ slug, index = 1, size = 64, className = '', tone = 'ink' }) => {
-    const url = frameUrl(slug, index)
+export const ExerciseFrame = ({ slug, index, frameCount = 3, size = 64, className = '', tone = 'ink' }) => {
+    const michi = useVistaMichi()
+    if (michi && tieneMichi(slug)) {
+        return <MichiFrame slug={slug} index={index} frameCount={frameCount} size={size} tone={tone} className={className} />
+    }
+
+    const url = frameUrl(slug, index ?? 1)
 
     // Sin ilustracion: una mancuerna en vez de un cuadrado vacio.
     if (!url) {
@@ -46,7 +59,7 @@ export const ExerciseFrame = ({ slug, index = 1, size = 64, className = '', tone
                 maskPosition: 'center',
             }}
             role="img"
-            aria-label={`Ilustración del ejercicio, pose ${index}`}
+            aria-label={`Ilustración del ejercicio, pose ${index ?? 1}`}
         />
     )
 }

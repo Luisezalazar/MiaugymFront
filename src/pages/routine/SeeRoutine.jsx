@@ -470,6 +470,7 @@ export const SeeRoutine = () => {
                                                         key={f}
                                                         slug={e.exercise.slug}
                                                         index={f + 1}
+                                                        frameCount={e.exercise.frameCount || 3}
                                                         size={56}
                                                         tone={isDone ? 'ink' : 'accent'}
                                                     />

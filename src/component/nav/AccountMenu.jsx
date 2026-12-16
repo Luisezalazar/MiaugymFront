@@ -1,13 +1,15 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { ChevronDown, Languages, LogOut, Moon, Sun } from 'lucide-react'
+import { Cat, ChevronDown, Image, Languages, LogOut, Moon, Sun } from 'lucide-react'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../../context/auth'
 import { useTheme } from '../../context/theme'
 import { useLang } from '../../context/language'
 import { useDismiss } from './useDismiss'
+import { setVistaMichi, useVistaMichi } from '../../services/michi'
+import { CANTIDAD_MICHI } from '../michi/poses'
 
 /*
-  Menu de cuenta: idioma, tema y cerrar sesion.
+  Menu de cuenta: idioma, tema, estilo de ilustraciones y cerrar sesion.
 
   Antes eran cuatro controles sueltos en la barra (idioma, tema, nombre y
   "Salir"). Son ajustes que se tocan una vez cada tanto: no tienen por que
@@ -43,6 +45,7 @@ export const AccountMenu = () => {
     const { user, logout } = useAuth()
     const { theme, toggleTheme } = useTheme()
     const { lang, toggleLang, t } = useLang()
+    const michi = useVistaMichi()
     const [abierto, setAbierto] = useState(false)
     const boton = useRef(null)
     const panel = useRef(null)
@@ -123,6 +126,21 @@ export const AccountMenu = () => {
                                         { valor: 'dark', label: t('nav.dark'), icon: Moon },
                                     ]}
                                 />
+                            </div>
+                            <div>
+                                <div className="text-xs font-medium text-ink-muted mb-1.5">{t('nav.illustrations')}</div>
+                                <Segmentado
+                                    etiqueta={t('nav.illustrations')}
+                                    valor={michi ? 'michi' : 'clasica'}
+                                    onCambiar={() => setVistaMichi(!michi)}
+                                    opciones={[
+                                        { valor: 'clasica', label: t('nav.classic'), icon: Image },
+                                        { valor: 'michi', label: t('nav.michi'), icon: Cat },
+                                    ]}
+                                />
+                                <p className="text-[11px] text-ink-faint mt-1.5 leading-snug">
+                                    {t('nav.michiHint').replace('{n}', CANTIDAD_MICHI)}
+                                </p>
                             </div>
                         </div>
 

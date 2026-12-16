@@ -31,7 +31,7 @@ const MovingFrames = ({ slug, frameCount = 3, size = 190, tone = 'accent' }) => 
     }, [slug, frameCount])
 
     if (!slug) return null
-    return <ExerciseFrame slug={slug} index={frame} size={size} tone={tone} />
+    return <ExerciseFrame slug={slug} index={frame} frameCount={frameCount} size={size} tone={tone} />
 }
 
 export const ExerciseFocus = ({
