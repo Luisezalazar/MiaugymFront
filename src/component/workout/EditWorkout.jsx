@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { CalendarDays, Check, Loader2, X } from 'lucide-react'
+import { CalendarDays, Check, Loader2, Trash2, X } from 'lucide-react'
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
@@ -9,6 +9,8 @@ import { aRegistro } from './setsModel'
 
 /*
   Editar un entrenamiento ya guardado: fecha, peso de cada serie y nota.
+  Tambien se puede quitar un ejercicio (uno de prueba, uno que no hiciste) o
+  borrar el entrenamiento entero.
 
   Es el mismo formulario que al terminar, pero arranca de lo que se guardo y
   no del plan. Sirve para corregir un peso mal tipeado, una serie de mas o
@@ -58,6 +60,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
     const [filas, setFilas] = useState([])
     const [guardando, setGuardando] = useState(false)
     const [error, setError] = useState('')
+    const [confirmarBorrado, setConfirmarBorrado] = useState(false)
 
     useEffect(() => {
         if (!sesion) return
@@ -65,6 +68,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
         setNotas(sesion.notes || '')
         setFilas((sesion.logs || []).map(filaDesdeRegistro))
         setError('')
+        setConfirmarBorrado(false)
     }, [sesion])
 
     // Escape cierra, salvo mientras guarda.
@@ -118,6 +122,41 @@ export const EditWorkout = ({ sesion, onClose }) => {
         }
     }
 
+    /*
+      Quitar un ejercicio se aplica al guardar, como el resto de la edicion.
+      Si es el ultimo, quitarlo seria borrar el entrenamiento: se pide esa
+      confirmacion en vez de dejar un entrenamiento vacio.
+    */
+    const quitarFila = (i) => {
+        if (filas.length <= 1) { setConfirmarBorrado(true); return }
+        setFilas(prev => prev.filter((_, fi) => fi !== i))
+    }
+
+    const borrar = async () => {
+        const token = getToken()
+        if (!token) return
+        setGuardando(true)
+        setError('')
+        try {
+            const res = await fetch(`${BASE_URL}/session/deleteSession/${sesion.id}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${token}` },
+            })
+            if (!res.ok) {
+                setError(t('track.saveFailed'))
+                return
+            }
+            // Se devuelve la sesion original: Progreso la usa para "Deshacer".
+            onClose({ guardado: false, borrada: sesion })
+        } catch (err) {
+            console.error('Error borrando el entrenamiento:', err)
+            setError(t('track.editOffline'))
+        } finally {
+            setGuardando(false)
+        }
+    }
+
+    const quitados = (sesion.logs || []).length - filas.length
     const seriesHechas = filas.reduce((n, f) => n + f.series.filter(s => s.hecha).length, 0)
 
     return (
@@ -174,9 +213,32 @@ export const EditWorkout = ({ sesion, onClose }) => {
 
                     <div className="space-y-3">
                         {filas.map((f, i) => (
-                            <EjercicioSeries key={i} fila={f} onChange={(fila) => actualizarFila(i, fila)} />
+                            <EjercicioSeries
+                                key={`${f.name}-${i}`}
+                                fila={f}
+                                onChange={(fila) => actualizarFila(i, fila)}
+                                accion={(
+                                    <button
+                                        type="button"
+                                        onClick={() => quitarFila(i)}
+                                        disabled={guardando}
+                                        aria-label={`${t('track.removeExercise')}: ${f.name}`}
+                                        title={t('track.removeExercise')}
+                                        className="p-1.5 -mr-1 rounded-md text-ink-faint hover:text-danger hover:bg-danger-soft
+                                            transition disabled:opacity-40"
+                                    >
+                                        <Trash2 size={16} />
+                                    </button>
+                                )}
+                            />
                         ))}
                     </div>
+
+                    {quitados > 0 && (
+                        <p className="text-xs text-ink-muted">
+                            {t('track.removedPending').replace('{n}', quitados)}
+                        </p>
+                    )}
 
                     <div>
                         <label htmlFor="notas-edicion" className="block text-xs font-medium mb-1.5 text-ink-muted">
@@ -194,6 +256,42 @@ export const EditWorkout = ({ sesion, onClose }) => {
                                 focus:border-accent transition resize-none"
                         />
                     </div>
+
+                    {/* Borrar todo: en dos pasos, al final, lejos de "Guardar". */}
+                    {confirmarBorrado ? (
+                        <div role="alert" className="p-3 rounded-lg bg-danger-soft border border-danger">
+                            <p className="text-sm text-ink">{t('track.confirmDelete')}</p>
+                            <div className="flex gap-2 mt-2.5">
+                                <button
+                                    type="button"
+                                    onClick={borrar}
+                                    disabled={guardando}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold
+                                        bg-danger text-white hover:opacity-90 transition disabled:opacity-60"
+                                >
+                                    <Trash2 size={15} /> {t('track.deleteConfirm')}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setConfirmarBorrado(false)}
+                                    disabled={guardando}
+                                    className="px-3 py-1.5 rounded-lg text-sm font-medium border border-line
+                                        text-ink-muted hover:text-ink hover:bg-raised transition"
+                                >
+                                    {t('track.cancel')}
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => setConfirmarBorrado(true)}
+                            disabled={guardando}
+                            className="flex items-center gap-2 text-sm font-medium text-danger hover:underline disabled:opacity-60"
+                        >
+                            <Trash2 size={15} /> {t('track.deleteSession')}
+                        </button>
+                    )}
                 </div>
 
                 <div className="px-5 py-4 border-t border-line flex gap-3">

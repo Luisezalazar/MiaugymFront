@@ -38,7 +38,7 @@ const SelectorUnidad = ({ valor, onCambiar, etiqueta }) => (
     </div>
 )
 
-export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncabezado = false }) => {
+export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncabezado = false, accion = null }) => {
     const { t } = useLang()
     const hechas = f.series.filter(s => s.hecha).length
     const numerico = esNumerico(f.pesoPlan)
@@ -60,6 +60,7 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                     ${hechas >= f.plannedSets && f.plannedSets > 0 ? 'text-success' : 'text-ink-muted'}`}>
                     {hechas}/{f.plannedSets}
                 </span>
+                {accion}
             </div>
             )}
 

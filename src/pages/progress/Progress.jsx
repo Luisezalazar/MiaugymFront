@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Flame, Trophy, CalendarDays, Dumbbell, Medal, BarChart3, Trash2, StickyNote, ChevronDown, Pencil } from 'lucide-react'
+import { Flame, Trophy, CalendarDays, Dumbbell, Medal, BarChart3, Trash2, StickyNote, ChevronDown, Pencil, X, RotateCcw } from 'lucide-react'
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
@@ -43,6 +43,16 @@ export const Progress = () => {
     const [historial, setHistorial] = useState([])
     // Entrenamiento que se esta editando (null = ninguno).
     const [editando, setEditando] = useState(null)
+    // Dia tocado en el calendario: el historial muestra solo ese dia.
+    const [diaElegido, setDiaElegido] = useState(null)
+    const [mostrar, setMostrar] = useState(15)
+    // Borrar es en dos pasos dentro de la tarjeta, sin el confirm() del navegador.
+    const [confirmando, setConfirmando] = useState(null)
+    // Lo ultimo que se borro, para poder deshacerlo un rato.
+    const [borrada, setBorrada] = useState(null)
+    const [restaurando, setRestaurando] = useState(false)
+    const historialRef = useRef(null)
+    const calendarioRef = useRef(null)
 
     const hoy = useMemo(() => fechaLocal(), [])
     const semanas = useMemo(() => construirCalendario(hoy), [hoy])
@@ -76,10 +86,31 @@ export const Progress = () => {
 
     useEffect(() => { cargar() }, [cargar])
 
-    const cerrarEdicion = useCallback(({ guardado }) => {
+    const cerrarEdicion = useCallback(({ guardado, borrada: sesionBorrada }) => {
         setEditando(null)
-        if (guardado) cargar({ silencioso: true })
+        if (sesionBorrada) {
+            setSessions(prev => prev.filter(x => x.id !== sesionBorrada.id))
+            setBorrada(sesionBorrada)
+        }
+        if (guardado || sesionBorrada) cargar({ silencioso: true })
     }, [cargar])
+
+    /*
+      En el celular el calendario no entra entero y se desplaza de costado.
+      Arranca mostrando la semana actual (a la derecha), que es la que
+      importa; antes arrancaba en la de hace cinco meses.
+    */
+    useEffect(() => {
+        const el = calendarioRef.current
+        if (el && !cargando) el.scrollLeft = el.scrollWidth
+    }, [cargando])
+
+    // El aviso de "Deshacer" se va solo a los 10 segundos.
+    useEffect(() => {
+        if (!borrada) return
+        const id = setTimeout(() => setBorrada(null), 10000)
+        return () => clearTimeout(id)
+    }, [borrada])
 
     // Dia -> cantidad de series, para graduar la intensidad del color.
     const porDia = useMemo(() => {
@@ -108,24 +139,72 @@ export const Progress = () => {
         }
     }
 
-    const borrarSesion = async (id) => {
-        if (!window.confirm(t('track.confirmDelete'))) return
+    const borrarSesion = async (sesion) => {
         const token = getToken()
         if (!token) return
         try {
-            const r = await fetch(`${BASE_URL}/session/deleteSession/${id}`, {
+            const r = await fetch(`${BASE_URL}/session/deleteSession/${sesion.id}`, {
                 method: 'DELETE',
                 headers: { Authorization: `Bearer ${token}` },
             })
             if (!r.ok) return
             // Se saca ya de la lista y se recarga el resto: borrar una sesion
             // mueve racha, puntos y volumen.
-            setSessions(prev => prev.filter(x => x.id !== id))
+            setConfirmando(null)
+            setSessions(prev => prev.filter(x => x.id !== sesion.id))
+            setBorrada(sesion)
             await cargar({ silencioso: true })
         } catch (err) {
             console.error('Error borrando la sesion:', err)
         }
     }
+
+    /*
+      Deshacer: se vuelve a guardar con los mismos datos (dia, rutina, nota y
+      ejercicios). Queda con otro id, pero para la racha y el historial es el
+      mismo entrenamiento.
+    */
+    const deshacerBorrado = async () => {
+        const token = getToken()
+        if (!token || !borrada) return
+        setRestaurando(true)
+        try {
+            const r = await fetch(`${BASE_URL}/session/finishSession`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({
+                    routineId: borrada.routineId,
+                    routineName: borrada.routineName,
+                    localDate: borrada.localDate,
+                    startedAt: borrada.startedAt,
+                    notes: borrada.notes,
+                    logs: borrada.logs,
+                }),
+            })
+            if (r.ok) {
+                setBorrada(null)
+                await cargar({ silencioso: true })
+            }
+        } catch (err) {
+            console.error('Error deshaciendo el borrado:', err)
+        } finally {
+            setRestaurando(false)
+        }
+    }
+
+    const elegirDia = (dia) => {
+        setDiaElegido(actual => (actual === dia ? null : dia))
+        setConfirmando(null)
+        // En el celular el historial queda abajo: se lleva la vista hasta ahi.
+        requestAnimationFrame(() => historialRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    }
+
+    const fechaLarga = (dia) => new Date(`${dia}T12:00:00`).toLocaleDateString(
+        lang === 'es' ? 'es-AR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })
+
+    const visibles = diaElegido
+        ? sessions.filter(s => s.localDate === diaElegido)
+        : sessions.slice(0, mostrar)
 
     const intensidad = (series) => {
         if (!series) return 'bg-sunken border border-line'
@@ -189,25 +268,43 @@ export const Progress = () => {
             {/* Calendario */}
             <section className="mt-8">
                 <h2 className="font-semibold text-ink mb-3">{t('track.calendar')}</h2>
-                <div className="bg-raised border border-line rounded-xl p-4 overflow-x-auto">
+                <div className="bg-raised border border-line rounded-xl p-4">
+                    {/* Solo la grilla se desplaza: la leyenda queda fija y legible. */}
+                    <div ref={calendarioRef} className="overflow-x-auto p-0.5 -m-0.5">
                     <div className="flex gap-1 min-w-min">
                         {semanas.map((semana, i) => (
                             <div key={i} className="flex flex-col gap-1">
                                 {semana.map((dia) => {
                                     const series = porDia[dia] || 0
                                     const futuro = dia > hoy
+                                    const clases = `h-3.5 w-3.5 rounded-sm transition
+                                        ${futuro ? 'opacity-0' : intensidad(series)}
+                                        ${dia === diaElegido ? 'ring-2 ring-ink' : dia === hoy ? 'ring-1 ring-ink-faint' : ''}`
+                                    // Solo los dias entrenados se pueden tocar: abren ese dia en el historial.
+                                    if (dia in porDia) {
+                                        return (
+                                            <button
+                                                key={dia}
+                                                type="button"
+                                                onClick={() => elegirDia(dia)}
+                                                aria-pressed={dia === diaElegido}
+                                                aria-label={`${fechaLarga(dia)} · ${series} ${t('track.sets')}`}
+                                                title={`${dia} · ${series} ${t('track.sets')}`}
+                                                className={`${clases} hover:ring-2 hover:ring-accent cursor-pointer`}
+                                            />
+                                        )
+                                    }
                                     return (
                                         <div
                                             key={dia}
-                                            title={`${dia}${series ? ` · ${series} ${t('track.sets')}` : ''}`}
-                                            className={`h-3.5 w-3.5 rounded-sm transition
-                                                ${futuro ? 'opacity-0' : intensidad(series)}
-                                                ${dia === hoy ? 'ring-1 ring-ink-faint' : ''}`}
+                                            title={dia}
+                                            className={clases}
                                         />
                                     )
                                 })}
                             </div>
                         ))}
+                    </div>
                     </div>
 
                     <div className="flex items-center gap-2 mt-3 text-xs text-ink-faint">
@@ -218,6 +315,7 @@ export const Progress = () => {
                         <span className="h-3 w-3 rounded-sm bg-accent" />
                         <span>{t('track.more')}</span>
                     </div>
+                    <p className="mt-2 text-xs text-ink-faint">{t('track.calendarHint')}</p>
                 </div>
             </section>
 
@@ -307,8 +405,22 @@ export const Progress = () => {
             )}
 
             {/* Historial */}
-            <section className="mt-8">
-                <h2 className="font-semibold text-ink mb-3">{t('track.recent')}</h2>
+            <section className="mt-8 scroll-mt-20" ref={historialRef}>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 className="font-semibold text-ink">{t('track.recent')}</h2>
+                    {diaElegido && (
+                        <button
+                            type="button"
+                            onClick={() => setDiaElegido(null)}
+                            className="flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full text-xs font-medium
+                                bg-accent-soft text-accent border border-accent hover:bg-accent hover:text-on-accent transition"
+                        >
+                            <CalendarDays size={13} />
+                            <span className="first-letter:uppercase">{fechaLarga(diaElegido)}</span>
+                            <X size={13} aria-label={t('track.showAll')} />
+                        </button>
+                    )}
+                </div>
 
                 {cargando ? (
                     <div className="space-y-2">
@@ -329,8 +441,12 @@ export const Progress = () => {
                         </Link>
                     </div>
                 ) : (
+                    <>
+                    {diaElegido && visibles.length === 0 && (
+                        <p className="text-sm text-ink-muted">{t('track.dayEmpty')}</p>
+                    )}
                     <ul className="space-y-2">
-                        {sessions.slice(0, 15).map((s) => {
+                        {visibles.map((s) => {
                             const series = (s.logs || []).reduce((n, l) => n + (l.completedSets || 0), 0)
                             return (
                                 <li key={s.id} className="bg-raised border border-line rounded-xl p-4">
@@ -338,9 +454,7 @@ export const Progress = () => {
                                         <div className="min-w-0">
                                             <div className="font-medium text-ink truncate">{s.routineName}</div>
                                             <div className="text-xs text-ink-faint mt-0.5">
-                                                {new Date(`${s.localDate}T12:00:00`).toLocaleDateString(
-                                                    lang === 'es' ? 'es-AR' : 'en-US',
-                                                    { weekday: 'long', day: 'numeric', month: 'long' })}
+                                                {fechaLarga(s.localDate)}
                                             </div>
                                         </div>
                                         <div className="flex items-start gap-3 shrink-0">
@@ -368,16 +482,43 @@ export const Progress = () => {
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => borrarSesion(s.id)}
+                                                onClick={() => setConfirmando(confirmando === s.id ? null : s.id)}
                                                 aria-label={t('track.deleteSession')}
                                                 title={t('track.deleteSession')}
-                                                className="p-2 rounded-lg border border-line text-ink-faint
-                                                    hover:text-danger hover:border-danger hover:bg-danger-soft transition"
+                                                aria-expanded={confirmando === s.id}
+                                                className={`p-2 rounded-lg border transition
+                                                    ${confirmando === s.id
+                                                        ? 'text-danger border-danger bg-danger-soft'
+                                                        : 'border-line text-ink-faint hover:text-danger hover:border-danger hover:bg-danger-soft'}`}
                                             >
                                                 <Trash2 size={16} />
                                             </button>
                                         </div>
                                     </div>
+
+                                    {confirmando === s.id && (
+                                        <div role="alert" className="mt-3 p-3 rounded-lg bg-danger-soft border border-danger">
+                                            <p className="text-sm text-ink">{t('track.confirmDelete')}</p>
+                                            <div className="flex gap-2 mt-2.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => borrarSesion(s)}
+                                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold
+                                                        bg-danger text-white hover:opacity-90 transition"
+                                                >
+                                                    <Trash2 size={15} /> {t('track.deleteConfirm')}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setConfirmando(null)}
+                                                    className="px-3 py-1.5 rounded-lg text-sm font-medium border border-line
+                                                        text-ink-muted hover:text-ink hover:bg-raised transition"
+                                                >
+                                                    {t('track.cancel')}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {s.notes && (
                                         <p className="flex items-start gap-2 mt-3 text-sm text-ink-muted">
@@ -404,10 +545,43 @@ export const Progress = () => {
                             )
                         })}
                     </ul>
+                    {!diaElegido && sessions.length > mostrar && (
+                        <button
+                            type="button"
+                            onClick={() => setMostrar(n => n + 15)}
+                            className="mt-3 w-full py-2.5 rounded-xl border border-line text-sm font-medium
+                                text-ink-muted hover:text-ink hover:bg-raised transition"
+                        >
+                            {t('track.showMore')}
+                        </button>
+                    )}
+                    </>
                 )}
             </section>
 
             <EditWorkout sesion={editando} onClose={cerrarEdicion} />
+
+            {/* Aviso con "Deshacer" despues de borrar. Queda arriba de la barra
+                inferior del celular. */}
+            {borrada && (
+                <div role="status"
+                    className="fixed z-50 left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 w-[calc(100%-2rem)] max-w-sm
+                        flex items-center gap-3 px-4 py-3 rounded-xl bg-ink text-raised shadow-xl">
+                    <span className="flex-1 text-sm">{t('track.sessionDeleted')}</span>
+                    <button
+                        type="button"
+                        onClick={deshacerBorrado}
+                        disabled={restaurando}
+                        className="flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline disabled:opacity-60"
+                    >
+                        <RotateCcw size={15} /> {t('track.undo')}
+                    </button>
+                    <button type="button" onClick={() => setBorrada(null)} aria-label={t('catalog.close')}
+                        className="p-1 rounded opacity-70 hover:opacity-100">
+                        <X size={15} />
+                    </button>
+                </div>
+            )}
         </div>
     )
 }
