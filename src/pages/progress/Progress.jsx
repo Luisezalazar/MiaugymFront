@@ -6,7 +6,7 @@ import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { fechaLocal, sumarDias, diaDeSemana } from '../../services/localDate'
 import { ProgressChart } from '../../component/ProgressChart'
-import { formatSets } from '../../services/format'
+import { formatSets, formatWeight } from '../../services/format'
 import { EditWorkout } from '../../component/workout/EditWorkout'
 
 const SEMANAS = 20   // ~5 meses: entra en una pantalla sin scroll horizontal en desktop
@@ -249,7 +249,7 @@ export const Progress = () => {
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
                                             <span className="text-lg font-bold tabular-nums text-accent">
-                                                {r.weight} kg
+                                                {formatWeight(String(r.weight).replace('.', ','), r.unit)}
                                             </span>
                                             <ChevronDown size={16}
                                                 className={`text-ink-faint transition ${abierto === r.name ? 'rotate-180' : ''}`} />
@@ -393,8 +393,8 @@ export const Progress = () => {
                                                     <span className="text-ink-muted truncate">{l.name}</span>
                                                     <span className="text-ink-faint shrink-0 tabular-nums">
                                                         {l.setWeights?.length
-                                                            ? `${formatSets(l.setWeights)} · ${l.completedSets}/${l.plannedSets}`
-                                                            : `${l.weight ? `${l.weight} kg · ` : ''}${l.completedSets}/${l.plannedSets}`}
+                                                            ? `${formatSets(l.setWeights, l.unit)} · ${l.completedSets}/${l.plannedSets}`
+                                                            : `${l.weight ? `${formatWeight(l.weight, l.unit)} · ` : ''}${l.completedSets}/${l.plannedSets}`}
                                                     </span>
                                                 </li>
                                             ))}

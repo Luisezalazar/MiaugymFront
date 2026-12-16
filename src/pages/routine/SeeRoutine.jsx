@@ -1,8 +1,8 @@
-import { Minus, Check, ArrowLeft, Plus, RotateCcw, Pause, Play, LayoutList, Focus, Flag } from 'lucide-react'
-import React, { useEffect, useRef, useState } from 'react'
+import { Minus, Check, ArrowLeft, Plus, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus } from 'lucide-react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ExerciseFrame } from '../../component/ExerciseFrame'
-import { formatWeight } from '../../services/format'
+import { formatWeight, formatSets } from '../../services/format'
 import { ExerciseFocus } from '../../component/ExerciseFocus'
 import { useLang } from '../../context/language'
 import { FinishWorkout } from '../../component/FinishWorkout'
@@ -10,6 +10,13 @@ import { LastTime } from '../../component/LastTime'
 import { useAuth } from '../../context/auth'
 import { BASE_URL } from '../../services/apiConfig'
 import { useNavigate } from 'react-router-dom'
+import { LogExercise } from '../../component/workout/LogExercise'
+import { filaDesdePlan } from '../../component/workout/setsModel'
+import { SinIlustracion } from '../../component/ExerciseArt'
+import { ExercisePicker } from '../../component/ExercisePicker'
+import { leerBorrador, guardarBorrador, borrarBorrador, firmaDe } from '../../services/workoutDraft'
+
+const pesosHechos = (fila) => fila.series.filter(s => s.hecha).map(s => s.peso)
 
 export const SeeRoutine = () => {
 
@@ -17,21 +24,35 @@ export const SeeRoutine = () => {
     const { routine } = location.state || {}
     const { t } = useLang()
 
-    const exercises = routine?.routineExercise || []
+    /*
+      Copia local de los ejercicios: vincular uno al catalogo desde aca le
+      cambia la ilustracion sin volver a cargar la rutina.
+    */
+    const [exercises, setExercises] = useState(() => routine?.routineExercise || [])
+    const firma = useMemo(() => firmaDe(routine?.routineExercise || []), [routine])
 
-    const [count, setCount] = useState(
-        exercises.reduce((acc, _, index) => {
-            acc[index] = 0
-            return acc
-        }, {})
-    )
+    /*
+      Borrador: si cerraste la app a mitad del entrenamiento, se retoma con lo
+      que ya habias registrado. Se lee una sola vez, al entrar.
+    */
+    const [borrador] = useState(() => (routine ? leerBorrador(routine.id, firma) : null))
+    const [retomado, setRetomado] = useState(() => Boolean(borrador && Object.keys(borrador.registros || {}).length))
 
-    const [completed, setCompleted] = useState(
-        exercises.reduce((acc, _, index) => {
-            acc[index] = false
-            return acc
-        }, {})
-    )
+    const [count, setCount] = useState(() => borrador?.count
+        ?? exercises.reduce((acc, _, index) => { acc[index] = 0; return acc }, {}))
+
+    // Ejercicios registrados: indice -> fila con el peso de cada serie.
+    const [registros, setRegistros] = useState(() => borrador?.registros || {})
+    const [notas, setNotas] = useState(() => borrador?.notas || '')
+
+    // Un ejercicio esta hecho cuando lo registraste, no antes.
+    const completed = useMemo(
+        () => Object.fromEntries(exercises.map((_, i) => [i, Boolean(registros[i])])),
+        [exercises, registros])
+
+    // Panel de registro abierto: indice del ejercicio y la fila en edicion.
+    const [registrando, setRegistrando] = useState(null)
+    const [filaEnEdicion, setFilaEnEdicion] = useState(null)
 
     const [timeLeft, setTimeLeft] = useState(routine?.duration || 0)
     const [isRunning, setIsRunning] = useState(false)
@@ -54,8 +75,9 @@ export const SeeRoutine = () => {
     // Ultimo registro de cada ejercicio, para saber con cuanto venias.
     const [ultimos, setUltimos] = useState({})
     const [finishOpen, setFinishOpen] = useState(false)
-    // Se fija una sola vez al montar: es cuando empezaste el entrenamiento.
-    const [startedAt] = useState(() => new Date().toISOString())
+    // Se fija una sola vez al montar: es cuando empezaste el entrenamiento
+    // (o el del borrador, si se retoma).
+    const [startedAt, setStartedAt] = useState(() => borrador?.startedAt || new Date().toISOString())
     const navigate = useNavigate()
 
     const [countSeries, setCountSeries] = useState(0)
@@ -68,23 +90,93 @@ export const SeeRoutine = () => {
     }
     const stopTimeOut = () => clearTimeout(timeOut.current)
 
+    /* Abre el panel para registrar (o corregir) un ejercicio. */
+    const abrirRegistro = (index, contador = count[index] || 0) => {
+        const e = exercises[index]
+        const fila = registros[index] || filaDesdePlan(e, contador, ultimos[e.name])
+        setRegistrando(index)
+        setFilaEnEdicion(fila)
+    }
+
+    const cerrarRegistro = useCallback(() => {
+        setRegistrando(null)
+        setFilaEnEdicion(null)
+    }, [])
+
+    const guardarRegistro = () => {
+        setRegistros(prev => ({ ...prev, [registrando]: filaEnEdicion }))
+        cerrarRegistro()
+    }
+
+    const quitarRegistro = () => {
+        setRegistros(prev => {
+            const { [registrando]: _quitado, ...resto } = prev
+            return resto
+        })
+        cerrarRegistro()
+    }
+
     const increment = (index) => {
         const maxSeries = parseInt(exercises[index].series);
-        const newValue = count[index] + 1;
+        const newValue = (count[index] || 0) + 1;
 
         let updatedValue = newValue;
         if (newValue > maxSeries) updatedValue = 0;
 
         setCount(prev => ({ ...prev, [index]: updatedValue }));
 
-        setCompleted(prev => ({
-            ...prev,
-            [index]: updatedValue === maxSeries ? true : updatedValue === 0 ? false : prev[index]
-        }));
+        // Ultima serie hecha: es el momento de anotar con cuanto la hiciste.
+        if (updatedValue === maxSeries && !registros[index]) {
+            abrirRegistro(index, updatedValue)
+        }
     };
 
-    const handleComplete = (index) => {
-        setCompleted(prev => ({ ...prev, [index]: !prev[index] }))
+    const handleComplete = (index) => abrirRegistro(index)
+
+    /* Empezar de cero: descarta el borrador retomado. */
+    const descartarBorrador = () => {
+        borrarBorrador(routine.id)
+        setRegistros({})
+        setNotas('')
+        setCount(exercises.reduce((acc, _, i) => { acc[i] = 0; return acc }, {}))
+        setStartedAt(new Date().toISOString())
+        setRetomado(false)
+    }
+
+    // Cada cambio se guarda en el borrador.
+    useEffect(() => {
+        if (!routine) return
+        const hayAlgo = Object.keys(registros).length > 0 || notas || Object.values(count).some(Boolean)
+        if (!hayAlgo) return
+        guardarBorrador(routine.id, { firma, startedAt, registros, count, notas })
+    }, [routine, firma, startedAt, registros, count, notas])
+
+    /* ---------- Vincular con el catalogo ---------- */
+    const [vinculando, setVinculando] = useState(null)
+
+    const vincular = async (ex) => {
+        const index = vinculando
+        const e = exercises[index]
+        const token = getToken()
+        if (!token || !e?.id) return
+        try {
+            const r = await fetch(`${BASE_URL}/routineExercise/linkExercise/${e.id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ exerciseId: ex.id }),
+            })
+            if (!r.ok) return
+            const actualizado = await r.json()
+            setExercises(prev => prev.map((x, i) => (i === index
+                ? { ...x, exerciseId: actualizado.exerciseId, exercise: actualizado.exercise }
+                : x)))
+            // Si ya estaba registrado, que el resumen tambien tenga la imagen.
+            setRegistros(prev => (prev[index]
+                ? { ...prev, [index]: { ...prev[index], exerciseId: actualizado.exerciseId, slug: actualizado.exercise?.slug } }
+                : prev))
+        } catch (err) {
+            console.error('Error vinculando el ejercicio:', err)
+        }
     }
 
     //Reset 0 chronometer
@@ -125,6 +217,29 @@ export const SeeRoutine = () => {
         }
     }, [isRunning])
 
+    /*
+      La rutina llega por el estado de la navegacion, que es una foto del
+      momento en que la abriste: al recargar, el navegador devuelve esa misma
+      foto. Se pide la version actual para no perder cambios hechos desde
+      aca (por ejemplo, haberle vinculado una ilustracion). Solo se aplica si
+      los ejercicios son los mismos: si no, los indices del borrador no
+      corresponderian.
+    */
+    useEffect(() => {
+        const token = getToken()
+        if (!token || !routine?.id) return
+        fetch(`${BASE_URL}/Routine/getRoutine/${routine.id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+            .then(r => (r.ok ? r.json() : null))
+            .then(actual => {
+                if (actual && firmaDe(actual.routineExercise || []) === firma) {
+                    setExercises(actual.routineExercise)
+                }
+            })
+            .catch(err => console.error('Error actualizando la rutina:', err))
+    }, [getToken, routine?.id, firma])
+
     useEffect(() => {
         const token = getToken()
         if (!token) return
@@ -157,6 +272,7 @@ export const SeeRoutine = () => {
     const progress = exercises.length ? (doneCount / exercises.length) * 100 : 0
     const restTotal = routine.duration || 0
     const restProgress = restTotal ? (timeLeft / restTotal) * 100 : 0
+    const reloj = `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`
 
     return (
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6">
@@ -205,6 +321,23 @@ export const SeeRoutine = () => {
                 <div className="h-1.5 w-full bg-sunken rounded-full overflow-hidden mb-6">
                     <div className="h-full bg-success transition-all duration-300"
                         style={{ width: `${progress}%` }} />
+                </div>
+            )}
+
+            {retomado && (
+                <div className="flex items-center gap-3 mb-5 p-3 rounded-xl bg-accent-soft border border-accent text-sm">
+                    <History size={18} className="shrink-0 text-accent" />
+                    <span className="flex-1 text-ink">
+                        {t('track.resumed', { n: Object.keys(registros).length })}
+                    </span>
+                    <button type="button" onClick={descartarBorrador}
+                        className="shrink-0 font-semibold text-accent hover:underline">
+                        {t('track.startOver')}
+                    </button>
+                    <button type="button" onClick={() => setRetomado(false)} aria-label={t('catalog.close')}
+                        className="shrink-0 text-ink-muted hover:text-ink">
+                        ✕
+                    </button>
                 </div>
             )}
 
@@ -302,6 +435,8 @@ export const SeeRoutine = () => {
                     onIncrement={(i) => { increment(i); if (autoRest) startTimer() }}
                     onToggleComplete={handleComplete}
                     ultimos={ultimos}
+                    registros={registros}
+                    onVincular={setVinculando}
                 />
             )}
 
@@ -326,8 +461,9 @@ export const SeeRoutine = () => {
                                         </h2>
 
                                         {/* Las 3 poses del movimiento, si el ejercicio
-                                            viene del catalogo */}
-                                        {e.exercise?.slug && (
+                                            viene del catalogo; si no, una mancuerna y
+                                            el atajo para buscarle ilustracion. */}
+                                        {e.exercise?.slug ? (
                                             <div className='flex items-center gap-1 mt-2'>
                                                 {Array.from({ length: e.exercise.frameCount || 3 }).map((_, f) => (
                                                     <ExerciseFrame
@@ -339,15 +475,35 @@ export const SeeRoutine = () => {
                                                     />
                                                 ))}
                                             </div>
+                                        ) : (
+                                            <div className='flex items-center gap-3 mt-2'>
+                                                <SinIlustracion nombre={e.name} size={56} apagado={isDone} />
+                                                {e.id && (
+                                                    <button type='button' onClick={() => setVinculando(index)}
+                                                        className='flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-accent transition'>
+                                                        <ImagePlus size={14} /> {t('train.findIllustration')}
+                                                    </button>
+                                                )}
+                                            </div>
                                         )}
                                         <div className='flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm text-ink-muted'>
-                                            <span className='tabular-nums'>{formatWeight(e.weight)}</span>
+                                            <span className='tabular-nums'>{formatWeight(e.weight, e.unit)}</span>
                                             <span className='text-ink-faint'>·</span>
                                             <span className='tabular-nums'>{e.series} × {e.repetitions}</span>
                                         </div>
-                                        <div className='mt-1'>
-                                            <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} />
-                                        </div>
+                                        {/* Registrado: lo que hiciste. Si no, con cuanto venias. */}
+                                        {registros[index] ? (
+                                            <button type='button' onClick={() => abrirRegistro(index)}
+                                                className='mt-1.5 flex items-center gap-1.5 text-sm font-medium text-success hover:underline tabular-nums text-left'>
+                                                <Check size={15} className='shrink-0' />
+                                                {formatSets(pesosHechos(registros[index]), registros[index].unidad)}
+                                                <Pencil size={13} className='shrink-0 text-ink-faint' />
+                                            </button>
+                                        ) : (
+                                            <div className='mt-1'>
+                                                <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} unidadPlan={e.unit} />
+                                            </div>
+                                        )}
                                     </div>
 
                                     <button
@@ -375,14 +531,27 @@ export const SeeRoutine = () => {
                                         </span>
                                     </div>
 
-                                    <button
-                                        type='button'
-                                        onClick={() => { increment(index); if (autoRest) startTimer() }}
-                                        className='px-4 py-2 rounded-lg text-sm font-semibold shrink-0
-                                          bg-accent text-on-accent hover:bg-accent-hover transition'
-                                    >
-                                        + {t('train.set')}
-                                    </button>
+                                    {/* Series completas pero sin registrar: el boton
+                                        pasa a ser "Registrar" para no olvidarlo. */}
+                                    {done >= total && total > 0 && !isDone ? (
+                                        <button
+                                            type='button'
+                                            onClick={() => abrirRegistro(index)}
+                                            className='px-4 py-2 rounded-lg text-sm font-semibold shrink-0
+                                              bg-success text-on-accent hover:opacity-90 transition'
+                                        >
+                                            {t('track.logNow')}
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type='button'
+                                            onClick={() => { increment(index); if (autoRest) startTimer() }}
+                                            className='px-4 py-2 rounded-lg text-sm font-semibold shrink-0
+                                              bg-accent text-on-accent hover:bg-accent-hover transition'
+                                        >
+                                            + {t('train.set')}
+                                        </button>
+                                    )}
                                 </div>
                             </li>
                         )
@@ -414,15 +583,38 @@ export const SeeRoutine = () => {
                 open={finishOpen}
                 onClose={({ guardado }) => {
                     setFinishOpen(false)
-                    // Al guardar se va al progreso: ahi se ve el efecto en la
-                    // racha, que es la recompensa de haber registrado.
-                    if (guardado) navigate('/progress')
+                    if (guardado) {
+                        borrarBorrador(routine.id)
+                        // Al guardar se va al progreso: ahi se ve el efecto en
+                        // la racha, que es la recompensa de haber registrado.
+                        navigate('/progress')
+                    }
                 }}
                 routine={routine}
                 exercises={exercises}
-                count={count}
-                completed={completed}
+                registros={registros}
+                onRegistrar={abrirRegistro}
                 startedAt={startedAt}
+                notasIniciales={notas}
+                onNotas={setNotas}
+            />
+
+            <LogExercise
+                fila={filaEnEdicion}
+                registrado={registrando !== null && Boolean(registros[registrando])}
+                ultimo={registrando !== null ? ultimos[exercises[registrando]?.name] : null}
+                descanso={isRunning ? reloj : null}
+                onChange={setFilaEnEdicion}
+                onGuardar={guardarRegistro}
+                onQuitar={quitarRegistro}
+                onCerrar={cerrarRegistro}
+            />
+
+            <ExercisePicker
+                open={vinculando !== null}
+                initialSearch={vinculando !== null ? exercises[vinculando]?.name : ''}
+                onClose={() => setVinculando(null)}
+                onSelect={vincular}
             />
         </div>
     )

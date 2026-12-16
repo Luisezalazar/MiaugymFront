@@ -143,3 +143,17 @@ body {
         opacity: 0.5;
     }
 }
+
+/* Mancuerna que sube y baja como una repeticion: subida rapida, bajada
+   controlada. Para los ejercicios sin ilustracion (ExerciseArt.jsx). */
+@keyframes repeticion {
+    0%, 15% { transform: translateY(18%); }
+    45%, 55% { transform: translateY(-18%); }
+    100% { transform: translateY(18%); }
+}
+.animate-repeticion {
+    animation: repeticion 2.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    .animate-repeticion { animation: none; }
+}

@@ -1,4 +1,5 @@
 import React from 'react'
+import { Dumbbell } from 'lucide-react'
 import { frameUrl } from '../services/exerciseImages'
 
 /*
@@ -12,13 +13,17 @@ import { frameUrl } from '../services/exerciseImages'
 export const ExerciseFrame = ({ slug, index = 1, size = 64, className = '', tone = 'ink' }) => {
     const url = frameUrl(slug, index)
 
+    // Sin ilustracion: una mancuerna en vez de un cuadrado vacio.
     if (!url) {
         return (
             <div
-                className={`shrink-0 rounded-lg bg-sunken border border-line ${className}`}
+                className={`shrink-0 rounded-lg bg-sunken border border-line flex items-center justify-center ${className}`}
                 style={{ width: size, height: size }}
                 aria-hidden="true"
-            />
+            >
+                <Dumbbell size={Math.round(size * 0.45)} strokeWidth={1.8}
+                    className={tone === 'accent' ? 'text-accent' : 'text-ink-faint'} />
+            </div>
         )
     }
 

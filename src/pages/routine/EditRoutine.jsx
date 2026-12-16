@@ -26,6 +26,7 @@ export const EditRoutine = () => {
             weight: ex.weight,
             series: ex.series,
             repetitions: ex.repetitions,
+            unit: ex.unit || 'kg',
             // Sin estos dos campos, guardar la rutina borraba el vinculo
             // al catalogo y con el las ilustraciones.
             exerciseId: ex.exerciseId ?? null,
@@ -241,19 +242,24 @@ export const EditRoutine = () => {
                                 </div>
                             )}
 
-                            <div className='grid grid-cols-3 gap-2 mt-3'>
+                            <div className='grid grid-cols-[1.5fr_1fr_1fr] gap-2 mt-3'>
                                 <div>
-                                    <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.weight')} (kg)</label>
+                                    <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.weight')}</label>
                                     <div className='relative'>
                                         <input type="number" value={exercise.weight}
                                             onChange={(e) => handleChange(index, "weight", e.target.value)}
-                                            className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition pr-9'
+                                            className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition pr-11'
                                             placeholder='0' />
-                                        {/* La unidad va dentro del campo; pr-9 evita que el numero la pise */}
-                                        <span aria-hidden='true'
-                                            className='absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-faint pointer-events-none'>
-                                            kg
-                                        </span>
+                                        {/* La unidad va dentro del campo y se toca para cambiarla:
+                                            hay maquinas en libras. */}
+                                        <button type='button'
+                                            onClick={() => handleChange(index, "unit", exercise.unit === 'lb' ? 'kg' : 'lb')}
+                                            aria-label={t('track.unit')}
+                                            title={t('track.unitToggle')}
+                                            className='absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-1 rounded-md text-xs font-semibold
+                                              bg-accent-soft text-accent hover:bg-accent hover:text-on-accent transition'>
+                                            {exercise.unit === 'lb' ? 'lb' : 'kg'}
+                                        </button>
                                     </div>
                                 </div>
                                 <div>

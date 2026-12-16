@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { useLang } from '../context/language'
+import { convertirPeso, unidad } from './workout/setsModel'
 
 /*
   Progresión de peso de un ejercicio.
@@ -22,12 +23,22 @@ export const ProgressChart = ({ datos }) => {
       Se ordenan de viejo a nuevo y se descartan los pesos no medibles: el
       campo es texto libre y "corporal" no va en un eje numérico.
     */
+    /*
+      Todo se dibuja en la unidad del registro mas reciente: si un dia lo
+      hiciste en una maquina en libras, ese punto se convierte en vez de
+      saltar 60 -> 132 como si hubieras duplicado el peso.
+    */
+    const u = useMemo(() => {
+        const reciente = [...(datos || [])].sort((a, b) => b.localDate.localeCompare(a.localDate))[0]
+        return unidad(reciente?.unit)
+    }, [datos])
+
     const puntos = useMemo(() => {
         return (datos || [])
-            .map(d => ({ ...d, peso: Number(String(d.weight).replace(',', '.')) }))
+            .map(d => ({ ...d, peso: Number(String(convertirPeso(d.weight, unidad(d.unit), u)).replace(',', '.')) }))
             .filter(d => Number.isFinite(d.peso) && d.peso > 0)
             .sort((a, b) => a.localDate.localeCompare(b.localDate))
-    }, [datos])
+    }, [datos, u])
 
     if (puntos.length < 2) {
         return <p className="text-sm text-ink-faint">{t('track.progressionEmpty')}</p>
@@ -65,7 +76,7 @@ export const ProgressChart = ({ datos }) => {
                 viewBox={`0 0 ${ANCHO} ${ALTO}`}
                 className="w-full h-auto"
                 role="img"
-                aria-label={`${t('track.progression')}: ${primero.peso} kg → ${ultimo.peso} kg`}
+                aria-label={`${t('track.progression')}: ${primero.peso} ${u} → ${ultimo.peso} ${u}`}
             >
                 {/* Referencias de mínimo y máximo */}
                 {[max, min].map((v, i) => (
@@ -96,7 +107,7 @@ export const ProgressChart = ({ datos }) => {
                         r={i === puntos.length - 1 ? 4 : 2.5}
                         fill="var(--color-accent)"
                     >
-                        <title>{`${fechaCorta(p.localDate)}: ${p.peso} kg`}</title>
+                        <title>{`${fechaCorta(p.localDate)}: ${p.peso} ${u}`}</title>
                     </circle>
                 ))}
 
@@ -112,11 +123,11 @@ export const ProgressChart = ({ datos }) => {
 
             <div className="flex items-baseline justify-between mt-1 text-sm">
                 <span className="text-ink-muted tabular-nums">
-                    {primero.peso} kg → <span className="font-semibold text-ink">{ultimo.peso} kg</span>
+                    {primero.peso} {u} → <span className="font-semibold text-ink">{ultimo.peso} {u}</span>
                 </span>
                 {diferencia !== 0 && (
                     <span className={`font-medium tabular-nums ${diferencia > 0 ? 'text-success' : 'text-warning'}`}>
-                        {diferencia > 0 ? '+' : ''}{Math.round(diferencia * 10) / 10} kg
+                        {diferencia > 0 ? '+' : ''}{Math.round(diferencia * 10) / 10} {u}
                     </span>
                 )}
             </div>

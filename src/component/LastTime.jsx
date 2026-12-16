@@ -1,7 +1,8 @@
 import React from 'react'
 import { History, TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { useLang } from '../context/language'
-import { formatSets } from '../services/format'
+import { formatSets, formatWeight } from '../services/format'
+import { unidad } from './workout/setsModel'
 
 /*
   "La vez pasada hiciste 70 kg."
@@ -12,14 +13,16 @@ import { formatSets } from '../services/format'
   La flecha compara contra el peso del plan solo cuando ambos son numeros: los
   pesos son texto libre y conviven "70", "corporal" y "banda roja".
 */
-export const LastTime = ({ registro, pesoPlaneado, size = 'sm' }) => {
+export const LastTime = ({ registro, pesoPlaneado, unidadPlan = 'kg', size = 'sm' }) => {
     const { t } = useLang()
 
     if (!registro) return null
 
-    const anterior = Number(String(registro.weight).replace(',', '.'))
-    const actual = Number(String(pesoPlaneado ?? '').replace(',', '.'))
-    const comparable = Number.isFinite(anterior) && Number.isFinite(actual) && anterior > 0
+    // Se compara en kg: la vez pasada pudo ser en una maquina en libras.
+    const enKg = (w, u) => Number(String(w ?? '').replace(',', '.')) * (unidad(u) === 'lb' ? 0.45359237 : 1)
+    const anterior = enKg(registro.weight, registro.unit)
+    const actual = enKg(pesoPlaneado, unidadPlan)
+    const comparable = Number.isFinite(anterior) && Number.isFinite(actual) && anterior > 0 && actual > 0
 
     let Flecha = Minus
     let tono = 'text-ink-faint'
@@ -38,10 +41,10 @@ export const LastTime = ({ registro, pesoPlaneado, size = 'sm' }) => {
                 {/* Con peso por serie se ve cada una; los registros viejos
                     solo tienen un peso para todo el ejercicio. */}
                 {registro.setWeights?.length
-                    ? formatSets(registro.setWeights)
-                    : <>{registro.weight ? `${registro.weight} kg` : '—'} · {registro.completedSets}/{registro.plannedSets}</>}
+                    ? formatSets(registro.setWeights, registro.unit)
+                    : <>{registro.weight ? formatWeight(registro.weight, registro.unit) : '—'} · {registro.completedSets}/{registro.plannedSets}</>}
             </span>
-            {comparable && actual !== anterior && (
+            {comparable && Math.abs(actual - anterior) > 0.01 && (
                 <Flecha size={size === 'lg' ? 15 : 13} className={`shrink-0 ${tono}`} />
             )}
         </div>

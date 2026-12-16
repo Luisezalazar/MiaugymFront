@@ -1,76 +1,52 @@
 import React, { useEffect, useState } from 'react'
-import { Check, Loader2, X } from 'lucide-react'
+import { Check, ChevronRight, CircleDashed, Loader2, Pencil, X } from 'lucide-react'
 import { useAuth } from '../context/auth'
 import { useLang } from '../context/language'
 import { BASE_URL } from '../services/apiConfig'
 import { fechaLocal } from '../services/localDate'
 import { encolar } from '../services/outbox'
-import { EjercicioSeries } from './workout/SetsEditor'
-import { aRegistro } from './workout/setsModel'
+import { formatSets } from '../services/format'
+import { ExerciseFrame } from './ExerciseFrame'
+import { aRegistro, seriesHechas } from './workout/setsModel'
 
 /*
-  Cierre del entrenamiento, con el peso de cada serie.
+  Cierre del entrenamiento.
 
-  Cada serie arranca con el peso del plan, asi que en el caso comun no hay
-  nada que tocar: se confirma y listo. Solo se corrige la serie donde
-  cambiaste el peso.
-
-  El formulario de cada ejercicio es EjercicioSeries, compartido con la
-  pantalla de editar un entrenamiento.
+  El peso de cada serie ya se cargo al terminar cada ejercicio (LogExercise).
+  Aca solo queda un resumen para revisar, la nota y guardar. Los ejercicios
+  que no registraste aparecen aparte, con un boton para hacerlo ahora: no se
+  guardan si no los registras, porque inventar que los hiciste con el peso
+  del plan ensuciaba el historial.
 */
-
-/*
-  Cuantas series se marcan como hechas al abrir.
-
-  Si usaste el contador durante el entrenamiento, eso manda: es lo que hiciste
-  de verdad. Si no lo tocaste (contador en 0), se marcan todas las planeadas,
-  que es lo que normalmente pasa.
-*/
-const seriesIniciales = (plan, contador) => {
-    const hechas = contador > 0 ? contador : plan
-    const total = Math.max(plan, contador, 1)
-    return { hechas, total }
-}
-
-export const FinishWorkout = ({ open, onClose, routine, exercises, count, completed, startedAt }) => {
+export const FinishWorkout = ({ open, onClose, routine, exercises, registros, onRegistrar, startedAt, notasIniciales = '', onNotas }) => {
     const { getToken } = useAuth()
     const { t } = useLang()
 
-    const [filas, setFilas] = useState([])
     const [notas, setNotas] = useState('')
     const [guardando, setGuardando] = useState(false)
     const [error, setError] = useState('')
 
-    // Al abrir se arma el borrador con lo que se hizo en la sesion.
     useEffect(() => {
         if (!open) return
         setError('')
-        setNotas('')
-        setFilas(exercises.map((e, i) => {
-            const plan = parseInt(e.series) || 0
-            const peso = String(e.weight ?? '').trim()
-            const { hechas, total } = seriesIniciales(plan, count[i] || 0)
-            return {
-                name: e.name,
-                exerciseId: e.exerciseId ?? null,
-                slug: e.exercise?.slug ?? null,
-                pesoPlan: peso,
-                plannedSets: plan,
-                repetitions: String(e.repetitions ?? ''),
-                hecho: Boolean(completed[i]),
-                series: Array.from({ length: total }, (_, s) => ({
-                    peso,
-                    hecha: s < hechas,
-                    editada: false,
-                })),
-            }
-        }))
-    }, [open, exercises, count, completed])
+        setNotas(notasIniciales)
+        // Solo al abrir: despues manda lo que escribis.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open])
 
-    const actualizarFila = (i, fila) =>
-        setFilas(prev => prev.map((f, fi) => (fi === i ? fila : f)))
+    if (!open) return null
+
+    const hechos = exercises.map((e, i) => ({ e, i, fila: registros[i] })).filter(x => x.fila)
+    const pendientes = exercises.map((e, i) => ({ e, i })).filter(x => !registros[x.i])
+    const totalSeries = hechos.reduce((n, x) => n + seriesHechas(x.fila), 0)
+
+    const cambiarNotas = (v) => { setNotas(v); onNotas?.(v) }
 
     const guardar = async () => {
+        if (hechos.length === 0) {
+            setError(t('track.nothingLogged'))
+            return
+        }
         const token = getToken()
         if (!token) return
 
@@ -84,7 +60,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, count, comple
             localDate: fechaLocal(),
             notes: notas.trim() || null,
             startedAt: startedAt ? new Date(startedAt).toISOString() : undefined,
-            logs: filas.map(aRegistro),
+            logs: hechos.map(x => aRegistro(x.fila)),
         }
 
         try {
@@ -117,17 +93,13 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, count, comple
         }
     }
 
-    if (!open) return null
-
-    const seriesHechas = filas.reduce((n, f) => n + f.series.filter(s => s.hecha).length, 0)
-
     return (
         <div
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4"
             onClick={() => !guardando && onClose({ guardado: false })}
         >
             <div
-                className="w-full sm:max-w-xl max-h-[92vh] sm:max-h-[88vh] flex flex-col
+                className="w-full sm:max-w-lg max-h-[92vh] sm:max-h-[88vh] flex flex-col
                     bg-raised border border-line rounded-t-2xl sm:rounded-2xl shadow-xl"
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
@@ -138,7 +110,8 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, count, comple
                     <div className="min-w-0">
                         <h2 className="text-lg font-semibold text-ink">{t('track.finishTitle')}</h2>
                         <p className="text-sm text-ink-muted mt-0.5 truncate">
-                            {routine?.name} · {seriesHechas} {seriesHechas === 1 ? t('track.set') : t('track.sets')}
+                            {routine?.name} · {hechos.length}/{exercises.length} {t('track.exercisesShort')}
+                            {' · '}{totalSeries} {totalSeries === 1 ? t('track.set') : t('track.sets')}
                         </p>
                     </div>
                     <button
@@ -157,38 +130,79 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, count, comple
                     </div>
                 )}
 
-                <p className="px-5 pb-3 text-sm text-ink-muted border-b border-line">
-                    {t('track.setsHint')}
-                </p>
+                <div className="flex-1 overflow-y-auto px-5 pb-4 space-y-4">
+                    {hechos.length > 0 && (
+                        <ul className="space-y-2">
+                            {hechos.map(({ e, i, fila }) => (
+                                <li key={i}>
+                                    <button
+                                        type="button"
+                                        onClick={() => onRegistrar(i)}
+                                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-sunken border border-success
+                                            text-left hover:border-accent transition"
+                                    >
+                                        <ExerciseFrame slug={fila.slug} size={36} tone="accent" />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="font-medium text-ink truncate">{e.name}</div>
+                                            <div className="text-xs text-ink-muted mt-0.5 tabular-nums truncate">
+                                                {formatSets(fila.series.filter(s => s.hecha).map(s => s.peso), fila.unidad)}
+                                                {' · '}{seriesHechas(fila)}/{fila.plannedSets}
+                                            </div>
+                                        </div>
+                                        <Pencil size={16} className="shrink-0 text-ink-faint" />
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
 
-                <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
-                    {filas.map((f, i) => (
-                        <EjercicioSeries
-                            key={i}
-                            fila={f}
-                            resaltado={f.hecho}
-                            onChange={(fila) => actualizarFila(i, fila)}
+                    {pendientes.length > 0 && (
+                        <div>
+                            <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-2">
+                                {t('track.pending')}
+                            </div>
+                            <ul className="space-y-2">
+                                {pendientes.map(({ e, i }) => (
+                                    <li key={i}>
+                                        <button
+                                            type="button"
+                                            onClick={() => onRegistrar(i)}
+                                            className="w-full flex items-center gap-3 p-3 rounded-xl border border-dashed border-line
+                                                text-left hover:border-accent transition"
+                                        >
+                                            <CircleDashed size={20} className="shrink-0 text-ink-faint" />
+                                            <div className="min-w-0 flex-1">
+                                                <div className="font-medium text-ink-muted truncate">{e.name}</div>
+                                                <div className="text-xs text-ink-faint mt-0.5">{t('track.notLogged')}</div>
+                                            </div>
+                                            <span className="flex items-center gap-1 text-sm font-semibold text-accent shrink-0">
+                                                {t('track.logNow')} <ChevronRight size={16} />
+                                            </span>
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {/* Nota libre: es lo que explica un bajon cuando mirás el
+                        historial semanas despues. */}
+                    <div>
+                        <label htmlFor="notas" className="block text-xs font-medium mb-1.5 text-ink-muted">
+                            {t('track.notes')}
+                        </label>
+                        <textarea
+                            id="notas"
+                            value={notas}
+                            onChange={(e) => cambiarNotas(e.target.value)}
+                            rows={2}
+                            maxLength={1000}
+                            placeholder={t('track.notesHint')}
+                            className="w-full px-3 py-2 rounded-lg bg-sunken border border-line text-ink
+                                placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent
+                                focus:border-accent transition resize-none"
                         />
-                    ))}
-                </div>
-
-                {/* Nota libre: es lo que explica un bajon cuando mirás el
-                    historial semanas despues. */}
-                <div className="px-5 pb-4 pt-1">
-                    <label htmlFor="notas" className="block text-xs font-medium mb-1.5 text-ink-muted">
-                        {t('track.notes')}
-                    </label>
-                    <textarea
-                        id="notas"
-                        value={notas}
-                        onChange={(e) => setNotas(e.target.value)}
-                        rows={2}
-                        maxLength={1000}
-                        placeholder={t('track.notesHint')}
-                        className="w-full px-3 py-2 rounded-lg bg-sunken border border-line text-ink
-                            placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent
-                            focus:border-accent transition resize-none"
-                    />
+                    </div>
                 </div>
 
                 <div className="px-5 py-4 border-t border-line">

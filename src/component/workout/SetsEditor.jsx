@@ -2,7 +2,7 @@ import React from 'react'
 import { Check, Plus } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { ExerciseFrame } from '../ExerciseFrame'
-import { esNumerico, cambiarSerie, agregarSerie } from './setsModel'
+import { esNumerico, cambiarSerie, agregarSerie, cambiarUnidad, unidad, UNIDADES } from './setsModel'
 
 /*
   Editor de series de un ejercicio, compartido por "Terminar entrenamiento"
@@ -16,14 +16,38 @@ import { esNumerico, cambiarSerie, agregarSerie } from './setsModel'
     - original: con que valor arranco, para resaltar lo que cambiaste.
 */
 
-export const EjercicioSeries = ({ fila: f, onChange, resaltado = false }) => {
+/*
+  Selector kg / lb. Va por ejercicio y no por serie: es la maquina la que
+  esta en libras, y todas las series se hacen en la misma.
+*/
+const SelectorUnidad = ({ valor, onCambiar, etiqueta }) => (
+    <div role="radiogroup" aria-label={etiqueta} className="inline-flex p-0.5 rounded-lg bg-raised border border-line">
+        {UNIDADES.map(u => (
+            <button
+                key={u}
+                type="button"
+                role="radio"
+                aria-checked={valor === u}
+                onClick={() => valor !== u && onCambiar(u)}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition
+                    ${valor === u ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink'}`}
+            >
+                {u}
+            </button>
+        ))}
+    </div>
+)
+
+export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncabezado = false }) => {
     const { t } = useLang()
     const hechas = f.series.filter(s => s.hecha).length
     const numerico = esNumerico(f.pesoPlan)
+    const u = unidad(f.unidad)
     const etiqueta = (n) => t('track.setN').replace('{n}', n)
 
     return (
         <div className={`p-3 rounded-xl border bg-sunken ${resaltado ? 'border-success' : 'border-line'}`}>
+            {!sinEncabezado && (
             <div className="flex items-center gap-3">
                 <ExerciseFrame slug={f.slug} size={40} />
                 <div className="min-w-0 flex-1">
@@ -37,6 +61,18 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false }) => {
                     {hechas}/{f.plannedSets}
                 </span>
             </div>
+            )}
+
+            {numerico && (
+                <div className={`flex items-center justify-between gap-3 ${sinEncabezado ? '' : 'mt-3'}`}>
+                    <span className="text-xs text-ink-muted">{t('track.unitHint')}</span>
+                    <SelectorUnidad
+                        valor={u}
+                        etiqueta={t('track.unit')}
+                        onCambiar={(nueva) => onChange(cambiarUnidad(f, nueva))}
+                    />
+                </div>
+            )}
 
             {/* Una fila por serie. Tocar el numero la marca o desmarca. */}
             <ol className="mt-3 space-y-1.5">
@@ -81,7 +117,7 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false }) => {
                                 />
                                 {numerico && (
                                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint pointer-events-none">
-                                        kg
+                                        {u}
                                     </span>
                                 )}
                             </div>

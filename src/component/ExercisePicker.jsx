@@ -1,9 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Search, X, Loader2 } from 'lucide-react'
+import { Search, X, Loader2, PersonStanding, Sparkles } from 'lucide-react'
 import { useAuth } from '../context/auth'
 import { ExerciseFrame } from './ExerciseFrame'
 import { useLang } from '../context/language'
 import { BASE_URL } from '../services/apiConfig'
+import { BodyMap } from './BodyMap'
+import { REGIONES } from './bodyRegions'
 
 /*
   Selector del catalogo de ejercicios.
@@ -12,12 +14,39 @@ import { BASE_URL } from '../services/apiConfig'
   completo, para que quien lo abrio complete el nombre y guarde el vinculo
   (exerciseId) que despues permite mostrar las ilustraciones en la rutina.
 */
-export const ExercisePicker = ({ open, onClose, onSelect }) => {
+/*
+  Una tarjeta de resultado. Fuera del componente principal para no
+  redefinirla (y remontarla) en cada render.
+*/
+const Resultado = ({ ex, lang, onElegir }) => (
+    <li>
+        <button
+            type="button"
+            onClick={() => onElegir(ex)}
+            className="w-full flex items-center gap-3 p-3 rounded-xl text-left
+                bg-sunken border border-line hover:border-accent transition"
+        >
+            <ExerciseFrame slug={ex.slug} size={52} />
+            <div className="min-w-0">
+                <div className="font-medium text-ink truncate">{(lang === 'es' && ex.nameEs) || ex.name}</div>
+                <div className="text-xs text-ink-muted mt-0.5 truncate">
+                    {(lang === 'es' && ex.primaryMuscleEs) || ex.primaryMuscle}
+                    {' · '}
+                    {(lang === 'es' && ex.equipmentEs) || ex.equipment}
+                </div>
+            </div>
+        </button>
+    </li>
+)
+
+export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) => {
     const { getToken } = useAuth()
     const { t, lang } = useLang()
 
     const [search, setSearch] = useState('')
     const [muscle, setMuscle] = useState('')
+    // Zona elegida en la figura del cuerpo (agrupa varios musculos).
+    const [region, setRegion] = useState(null)
     const [equipment, setEquipment] = useState('')
     const [exercises, setExercises] = useState([])
     const [filters, setFilters] = useState({ muscles: [], equipment: [] })
@@ -37,6 +66,16 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
             .catch(err => console.error('Error cargando filtros:', err))
     }, [open, BASE_URL, getToken, filters.muscles.length])
 
+    // Al abrir: arranca con el texto pedido (por ejemplo, el nombre de un
+    // ejercicio escrito a mano que se quiere vincular) y sin filtros.
+    useEffect(() => {
+        if (!open) return
+        setSearch(initialSearch || '')
+        setMuscle('')
+        setRegion(null)
+        setEquipment('')
+    }, [open, initialSearch])
+
     // Busqueda con debounce: no dispara una peticion por tecla.
     useEffect(() => {
         if (!open) return
@@ -46,7 +85,8 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
         setLoading(true)
         const params = new URLSearchParams()
         if (search.trim()) params.set('search', search.trim())
-        if (muscle) params.set('muscle', muscle)
+        if (region) params.set('muscle', REGIONES[region].muscles.join(','))
+        else if (muscle) params.set('muscle', muscle)
         if (equipment) params.set('equipment', equipment)
         params.set('limit', '60')
         params.set('lang', lang)
@@ -65,7 +105,7 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
         }, 250)
 
         return () => clearTimeout(timer)
-    }, [open, search, muscle, equipment, lang, BASE_URL, getToken])
+    }, [open, search, muscle, region, equipment, lang, getToken])
 
     // Cerrar con Escape.
     useEffect(() => {
@@ -75,7 +115,18 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
         return () => window.removeEventListener('keydown', onKey)
     }, [open, onClose])
 
-    const hayFiltros = useMemo(() => search || muscle || equipment, [search, muscle, equipment])
+    const hayFiltros = useMemo(() => search || muscle || equipment || region, [search, muscle, equipment, region])
+
+    /*
+      Sin nada escrito ni elegido se muestra la figura: tocar un musculo es
+      mas rapido que pensar como se llama el ejercicio. Apenas escribis o
+      elegis algo, aparecen los resultados.
+    */
+    const verFigura = !search.trim() && !muscle && !region
+
+    const directos = exercises.filter(e => e.match !== 'similar')
+    const parecidos = exercises.filter(e => e.match === 'similar')
+    const elegir = (ex) => { onSelect({ ...ex, name: (lang === 'es' && ex.nameEs) || ex.name }); onClose() }
 
     if (!open) return null
 
@@ -128,7 +179,7 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
                     <div className="flex gap-2">
                         <select
                             value={muscle}
-                            onChange={(e) => setMuscle(e.target.value)}
+                            onChange={(e) => { setMuscle(e.target.value); setRegion(null) }}
                             aria-label={t('catalog.allMuscles')}
                             className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-sunken border border-line text-ink text-sm
                                 focus:outline-none focus:ring-2 focus:ring-accent transition"
@@ -156,7 +207,25 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
 
                 {/* Resultados */}
                 <div className="flex-1 overflow-y-auto px-5 py-4">
-                    {loading && exercises.length === 0 ? (
+                    {region && (
+                        <div className="flex items-center gap-2 mb-3">
+                            <button
+                                type="button"
+                                onClick={() => setRegion(null)}
+                                className="flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full text-sm font-medium
+                                    bg-accent-soft text-accent border border-accent"
+                            >
+                                <PersonStanding size={15} /> {t(REGIONES[region].key)} <X size={14} />
+                            </button>
+                        </div>
+                    )}
+
+                    {verFigura ? (
+                        <div>
+                            <p className="text-center text-sm text-ink-muted mb-4">{t('body.hint')}</p>
+                            <BodyMap seleccion={region} onElegir={setRegion} />
+                        </div>
+                    ) : loading && exercises.length === 0 ? (
                         <div className="flex items-center justify-center gap-2 py-16 text-ink-muted">
                             <Loader2 size={18} className="animate-spin" />
                             <span className="text-sm">{t('catalog.searching')}</span>
@@ -169,28 +238,23 @@ export const ExercisePicker = ({ open, onClose, onSelect }) => {
                             </p>
                         </div>
                     ) : (
-                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {exercises.map((ex) => (
-                                <li key={ex.id}>
-                                    <button
-                                        type="button"
-                                        onClick={() => { onSelect({ ...ex, name: (lang === 'es' && ex.nameEs) || ex.name }); onClose() }}
-                                        className="w-full flex items-center gap-3 p-3 rounded-xl text-left
-                                            bg-sunken border border-line hover:border-accent transition"
-                                    >
-                                        <ExerciseFrame slug={ex.slug} size={52} />
-                                        <div className="min-w-0">
-                                            <div className="font-medium text-ink truncate">{(lang === 'es' && ex.nameEs) || ex.name}</div>
-                                            <div className="text-xs text-ink-muted mt-0.5 truncate">
-                                                {(lang === 'es' && ex.primaryMuscleEs) || ex.primaryMuscle}
-                                                {' · '}
-                                                {(lang === 'es' && ex.equipmentEs) || ex.equipment}
-                                            </div>
-                                        </div>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <>
+                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {directos.map((ex) => <Resultado key={ex.id} ex={ex} lang={lang} onElegir={elegir} />)}
+                            </ul>
+
+                            {/* Mismo movimiento con otro equipo o angulo */}
+                            {parecidos.length > 0 && (
+                                <>
+                                    <h3 className="flex items-center gap-1.5 mt-5 mb-2 text-xs font-semibold uppercase tracking-wider text-ink-faint">
+                                        <Sparkles size={14} /> {t('catalog.similar')}
+                                    </h3>
+                                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        {parecidos.map((ex) => <Resultado key={ex.id} ex={ex} lang={lang} onElegir={elegir} />)}
+                                    </ul>
+                                </>
+                            )}
+                        </>
                     )}
                 </div>
 

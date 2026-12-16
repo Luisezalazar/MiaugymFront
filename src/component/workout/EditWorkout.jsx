@@ -38,6 +38,7 @@ const filaDesdeRegistro = (l) => {
         exerciseId: l.exerciseId ?? null,
         slug: l.exercise?.slug ?? null,
         pesoPlan: String(l.weight ?? ''),
+        unidad: l.unit || 'kg',
         plannedSets: plan,
         repetitions: String(l.repetitions ?? ''),
         series: Array.from({ length: total }, (_, s) => (

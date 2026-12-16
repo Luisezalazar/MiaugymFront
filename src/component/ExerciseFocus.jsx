@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Pencil } from 'lucide-react'
 import { ExerciseFrame } from './ExerciseFrame'
-import { formatWeight } from '../services/format'
+import { formatWeight, formatSets } from '../services/format'
+import { SinIlustracion } from './ExerciseArt'
 import { useLang } from '../context/language'
 import { LastTime } from './LastTime'
 
@@ -40,6 +41,8 @@ export const ExerciseFocus = ({
     onIncrement,
     onToggleComplete,
     ultimos = {},
+    registros = {},
+    onVincular,
 }) => {
     const scroller = useRef(null)
     const { t } = useLang()
@@ -141,11 +144,13 @@ export const ExerciseFocus = ({
                                         tone={isDone ? 'ink' : 'accent'}
                                     />
                                 ) : (
-                                    <div className="h-[190px] flex items-center justify-center">
-                                        <p className="text-sm text-ink-faint max-w-[15rem]">
-                                            {t('train.noIllustration')}
-                                        </p>
-                                    </div>
+                                    <SinIlustracion
+                                        nombre={e.name}
+                                        size={190}
+                                        apagado={isDone}
+                                        onVincular={onVincular && e.id ? () => onVincular(index) : undefined}
+                                        textoVincular={t('train.findIllustration')}
+                                    />
                                 )}
 
                                 <div>
@@ -154,10 +159,19 @@ export const ExerciseFocus = ({
                                         {e.name}
                                     </h2>
                                     <p className="text-sm text-ink-muted mt-1 tabular-nums">
-                                        {formatWeight(e.weight)} · {e.series} × {e.repetitions}
+                                        {formatWeight(e.weight, e.unit)} · {e.series} × {e.repetitions}
                                     </p>
                                     <div className="flex justify-center mt-2">
-                                        <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} size="lg" />
+                                        {registros[index] ? (
+                                            <button type="button" onClick={() => onToggleComplete(index)}
+                                                className="flex items-center gap-1.5 text-sm font-semibold text-success hover:underline tabular-nums">
+                                                <Check size={16} />
+                                                {formatSets(registros[index].series.filter(x => x.hecha).map(x => x.peso), registros[index].unidad)}
+                                                <Pencil size={14} className="text-ink-faint" />
+                                            </button>
+                                        ) : (
+                                            <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} unidadPlan={e.unit} size="lg" />
+                                        )}
                                     </div>
                                 </div>
 
