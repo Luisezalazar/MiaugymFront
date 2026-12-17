@@ -1,21 +1,110 @@
-import { BookOpen, Plus, Trash, ArrowUp, ArrowDown, X } from 'lucide-react';
-import React, { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom';
+import { BookOpen, Plus, Trash, ArrowUp, ArrowDown, X, ArrowLeft, RotateCcw } from 'lucide-react';
+import React, { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/auth'
 import { ExercisePicker } from '../../component/ExercisePicker'
+import { ExerciseNameInput } from '../../component/ExerciseNameInput'
+import { esCorporal, enfocar } from '../../component/workout/equipo'
+
+// Ejercicio con el propio cuerpo y sin lastre escrito: no se muestran los kg.
+const sinKg = (ejercicio) => esCorporal(ejercicio.equipment) && !String(ejercicio.weight ?? '').trim()
 import { ExerciseFrame } from '../../component/ExerciseFrame'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 
+/*
+  La rutina llega por el estado de la navegacion desde MyRoutine. Si no esta
+  (recarga, link directo) o es de otra rutina, se pide al back por el :id de
+  la URL. El formulario se monta recien cuando hay rutina, asi sus estados se
+  inicializan con los datos reales y no quedan vacios.
+*/
 export const EditRoutine = () => {
 
+    const { id } = useParams()
     const { state } = useLocation()
+    const navigate = useNavigate()
+    const { getToken } = useAuth()
+    const { t } = useLang()
+
+    const fromState = state?.routine && String(state.routine.id) === String(id) ? state.routine : null
+    const hasState = Boolean(fromState)
+
+    const [fetched, setFetched] = useState(null)
+    // Id cuya carga fallo (error de red o del servidor), para ofrecer reintentar.
+    const [failedId, setFailedId] = useState(null)
+    const [attempt, setAttempt] = useState(0)
+
+    useEffect(() => {
+        if (hasState) return
+        // Un id que no es numero no existe: mismo trato que un 404.
+        if (!/^\d+$/.test(id)) {
+            navigate('/myRoutine', { replace: true })
+            return
+        }
+        const token = getToken()
+        if (!token) return
+
+        const controller = new AbortController()
+        fetch(`${BASE_URL}/Routine/getRoutine/${id}`, {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+        })
+            .then(async r => {
+                // 404: no existe o es de otro usuario.
+                if (r.status === 404) {
+                    navigate('/myRoutine', { replace: true })
+                    return
+                }
+                if (!r.ok) throw new Error(`HTTP ${r.status}`)
+                setFetched(await r.json())
+            })
+            .catch(err => {
+                if (err.name === 'AbortError') return
+                console.error('Error cargando la rutina:', err)
+                setFailedId(id)
+            })
+        return () => controller.abort()
+    }, [hasState, id, getToken, navigate, attempt])
+
+    const routine = fromState || (fetched && String(fetched.id) === String(id) ? fetched : null)
+
+    if (routine) return <EditRoutineForm key={routine.id} routine={routine} />
+
+    if (failedId === id) {
+        return (
+            <div className="max-w-md mx-auto px-4 py-16 text-center">
+                <h1 className="text-lg font-semibold text-ink">{t('form.loadRoutineError')}</h1>
+                <p className="text-sm text-ink-muted mt-1.5">{t('form.loadRoutineErrorText')}</p>
+                <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
+                    <button type="button"
+                        onClick={() => { setFailedId(null); setAttempt(a => a + 1) }}
+                        className="inline-flex items-center gap-2 bg-accent text-on-accent
+                          hover:bg-accent-hover px-4 py-2.5 rounded-lg font-semibold transition">
+                        <RotateCcw size={18} /> {t('form.retry')}
+                    </button>
+                    <Link to="/myRoutine"
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold
+                          border border-line text-ink-muted hover:text-ink transition">
+                        <ArrowLeft size={18} /> {t('train.back')}
+                    </Link>
+                </div>
+            </div>
+        )
+    }
+
+    return (
+        <div className="max-w-md mx-auto px-4 py-16 text-center" role="status" aria-live="polite">
+            <p className="text-lg font-semibold text-ink mb-4">{t('form.loadingRoutine')}</p>
+            <div className="progress-track" />
+        </div>
+    )
+}
+
+const EditRoutineForm = ({ routine }) => {
+
     const navigate = useNavigate()
     const { user, getToken } = useAuth()
     const { t } = useLang()
-
-    //Routine received
-    const routine = state?.routine;
 
     //Preloaded values
     const [nameRoutine, setNameRoutine] = useState(routine?.name || "")
@@ -30,7 +119,8 @@ export const EditRoutine = () => {
             // Sin estos dos campos, guardar la rutina borraba el vinculo
             // al catalogo y con el las ilustraciones.
             exerciseId: ex.exerciseId ?? null,
-            slug: ex.exercise?.slug ?? null
+            slug: ex.exercise?.slug ?? null,
+            equipment: ex.exercise?.equipment ?? null,
         })) || [{ name: "", weight: "", series: "", repetitions: "", exerciseId: null, slug: null }]
     )
     // Indice de la fila que abrio el catalogo (null = cerrado)
@@ -58,19 +148,27 @@ export const EditRoutine = () => {
         setExercises(newExercises)
     }
 
+    // El cursor va directo al nombre del ejercicio nuevo.
     const addExercise = () => {
         setExercises([...exercises, { name: "", weight: "", series: "", repetitions: "", exerciseId: null, slug: null }])
+        enfocar(`nombre-ej-${exercises.length}`)
     }
 
     const pickFromCatalog = (index, exercise) => {
         const next = [...exercises]
-        next[index] = { ...next[index], name: exercise.name, exerciseId: exercise.id, slug: exercise.slug }
+        next[index] = {
+            ...next[index], name: exercise.name, exerciseId: exercise.id, slug: exercise.slug,
+            equipment: exercise.equipment ?? null,
+        }
         setExercises(next)
+        // Elegido el ejercicio, lo siguiente es el peso (o las series, si es
+        // con el propio cuerpo).
+        enfocar(`${esCorporal(exercise.equipment) ? 'series' : 'peso'}-ej-${index}`)
     }
 
     const unlinkExercise = (index) => {
         const next = [...exercises]
-        next[index] = { ...next[index], exerciseId: null, slug: null }
+        next[index] = { ...next[index], exerciseId: null, slug: null, equipment: null }
         setExercises(next)
     }
 
@@ -219,7 +317,7 @@ export const EditRoutine = () => {
                             {exercise.slug ? (
                                 <div className='flex items-center gap-3 px-3 py-2 rounded-lg bg-raised border border-accent'>
                                     <ExerciseFrame slug={exercise.slug} size={40} />
-                                    <span className='flex-1 min-w-0 font-medium text-ink truncate'>{exercise.name}</span>
+                                    <span className='flex-1 min-w-0 font-medium text-ink leading-snug line-clamp-2'>{exercise.name}</span>
                                     <button type='button' onClick={() => unlinkExercise(index)}
                                         aria-label={t('form.unlink')}
                                         title={t('form.unlink')}
@@ -228,11 +326,16 @@ export const EditRoutine = () => {
                                     </button>
                                 </div>
                             ) : (
-                                <div className='flex gap-2'>
-                                    <input type="text" value={exercise.name}
-                                        onChange={(e) => handleChange(index, "name", e.target.value)}
-                                        className='flex-1 min-w-0 px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
-                                        placeholder={t('form.namePlaceholder')} />
+                                <div className='flex items-start gap-2'>
+                                    <ExerciseNameInput
+                                        value={exercise.name}
+                                        onChange={(texto) => handleChange(index, "name", texto)}
+                                        onSelect={(ex) => pickFromCatalog(index, ex)}
+                                        inputId={`nombre-ej-${index}`}
+                                        placeholder={t('form.namePlaceholder')}
+                                        className='flex-1 min-w-0'
+                    listaClassName='-mr-[3.25rem]'
+                    required />
                                     <button type='button' onClick={() => setPickerFor(index)}
                                         className='flex items-center gap-1.5 px-3 py-2.5 rounded-lg shrink-0 text-sm font-medium
                                             border border-line text-ink-muted hover:text-accent hover:border-accent transition'>
@@ -246,13 +349,14 @@ export const EditRoutine = () => {
                                 <div>
                                     <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.weight')}</label>
                                     <div className='relative'>
-                                        <input type="number" value={exercise.weight}
+                                        <input type="text" inputMode="decimal" value={exercise.weight ?? ''}
+                                            id={`peso-ej-${index}`}
                                             onChange={(e) => handleChange(index, "weight", e.target.value)}
-                                            className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition pr-11'
-                                            placeholder='0' />
+                                            className={`w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition ${sinKg(exercise) ? '' : 'pr-11'}`}
+                                            placeholder={sinKg(exercise) ? t('track.bodyweight') : '0'} />
                                         {/* La unidad va dentro del campo y se toca para cambiarla:
                                             hay maquinas en libras. */}
-                                        <button type='button'
+                                        {!sinKg(exercise) && (<button type='button'
                                             onClick={() => handleChange(index, "unit", exercise.unit === 'lb' ? 'kg' : 'lb')}
                                             aria-label={t('track.unit')}
                                             title={t('track.unitToggle')}
@@ -260,12 +364,14 @@ export const EditRoutine = () => {
                                               bg-accent-soft text-accent hover:bg-accent hover:text-on-accent transition'>
                                             {exercise.unit === 'lb' ? 'lb' : 'kg'}
                                         </button>
+                                        )}
                                     </div>
                                 </div>
                                 <div>
                                     <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.series')}</label>
                                     <input type="number" value={exercise.series}
-                                        onChange={(e) => handleChange(index, "series", e.target.value)}
+                                        id={`series-ej-${index}`} inputMode="numeric"
+                    onChange={(e) => handleChange(index, "series", e.target.value)} required min={1} step={1}
                                         className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition' placeholder='0' />
                                 </div>
                                 <div>

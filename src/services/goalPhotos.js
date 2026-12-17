@@ -26,6 +26,7 @@ export const mensajeDeError = (codigo, t) => {
         tooBig: t('goal.errTooBig').replace('{n}', MAX_MB),
         LIMIT_FILE_SIZE: t('goal.errTooBig').replace('{n}', MAX_MB),
         notImage: t('goal.errNotImage'),
+        badWeight: t('goal.errWeight'),
     }
     return porCodigo[codigo] || t('goal.errSave')
 }

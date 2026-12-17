@@ -17,6 +17,21 @@ const toneFor = (label, kind) => {
   return 'neutral'
 }
 
+// Las etiquetas de arriba son claves internas (las usa toneFor); en pantalla
+// se muestran traducidas. Antes salian siempre en ingles.
+const CLAVE_VEREDICTO = {
+  'Rich in protein': 'food.vRichProtein',
+  'Moderate in protein': 'food.vModProtein',
+  'Low in protein': 'food.vLowProtein',
+  'Low in calories': 'food.vLowKcal',
+  'Moderate in calories': 'food.vModKcal',
+  'High in calories': 'food.vHighKcal',
+  'Low in sugar': 'food.vLowSugar',
+  'Moderate in sugar': 'food.vModSugar',
+  'High in sugar': 'food.vHighSugar',
+  'No data': 'food.vNoData',
+}
+
 export const CalculatorFoods = () => {
   const [calories, setCalories] = useState("")
   const [protein, setProtein] = useState("")
@@ -118,19 +133,19 @@ export const CalculatorFoods = () => {
               {
                 label: t('food.proteinPct'),
                 value: `${result.proteinPercentage.toFixed(1)}%`,
-                note: result.proteinLabel,
+                note: t(CLAVE_VEREDICTO[result.proteinLabel]),
                 tone: toneFor(result.proteinLabel, 'protein'),
               },
               ...(sugar ? [{
                 label: t('food.sugarPct'),
                 value: `${result.sugarPercentage.toFixed(1)}%`,
-                note: result.sugarLabel,
+                note: t(CLAVE_VEREDICTO[result.sugarLabel]),
                 tone: toneFor(result.sugarLabel, 'sugar'),
               }] : []),
               {
                 label: t('food.density'),
                 value: `${result.kcalPerGram.toFixed(2)} kcal/g`,
-                note: result.calorieDensity,
+                note: t(CLAVE_VEREDICTO[result.calorieDensity]),
                 tone: 'neutral',
               },
             ].map((r) => (

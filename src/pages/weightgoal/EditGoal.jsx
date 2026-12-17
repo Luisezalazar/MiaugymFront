@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
+import { FilePicker } from '../../component/FilePicker'
+import { notaVisible } from '../../services/peso'
 import { validarFotos, mensajeDeError } from '../../services/goalPhotos'
 
 export const EditGoal = () => {
@@ -34,7 +36,8 @@ export const EditGoal = () => {
             if (!res.ok) throw new Error("Error fetching goal")
             const data = await res.json()
             setWeight(data.weight)
-            setObjective(data.objective)
+            // Una meta vieja ("75") ya quedo guardada como meta: no se repite como nota.
+            setObjective(notaVisible(data.objective))
             setExistingImages(data.images || [])
         } catch (error) {
             console.error("Error loading goal:", error)
@@ -147,17 +150,24 @@ export const EditGoal = () => {
                 {/* Weight */}
                 <div className="mb-4">
                     <label className="block font-semibold mb-2 text-ink">{t('goal.weight')}</label>
-                    <input type="text" value={weight} onChange={(e) => setWeight(e.target.value)}
-                        className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
-                        required
-                    />
+                    {/* Solo el numero: con eso se arma el grafico y el "te faltan". */}
+                    <div className='relative'>
+                        <input type="text" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)}
+                            pattern="\d{2,3}([.,]\d{1,2})?" title={t('goal.errWeight')}
+                            className='w-full pl-3 pr-10 py-2.5 rounded-lg bg-sunken border border-line text-ink tabular-nums placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
+                            placeholder='78,5' required
+                        />
+                        <span className='absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-faint pointer-events-none'>kg</span>
+                    </div>
                 </div>
                 {/* Objective */}
                 <div className="mb-4">
-                    <label className="block font-semibold mb-2 text-ink">{t('goal.objective')}</label>
-                    <input type="text" value={objective} onChange={(e) => setObjective(e.target.value)}
+                    <label className="block font-semibold mb-2 text-ink">
+                        {t('goal.note')} <span className='font-normal text-ink-faint'>{t('goal.optional')}</span>
+                    </label>
+                    <input type="text" value={objective} onChange={(e) => setObjective(e.target.value)} maxLength={300}
                         className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
-                        required
+                        placeholder={t('goal.notePlaceholder')}
                     />
                 </div>
                 {/* Existing images */}
@@ -189,9 +199,7 @@ export const EditGoal = () => {
                             </div>
                         ))}
                     </div>
-                    <input type="file" multiple accept="image/*" onChange={handleFileChange}
-                        className='w-full text-sm text-ink-muted rounded-lg border border-dashed border-line px-3 py-3 cursor-pointer transition hover:border-accent file:mr-3 file:px-3 file:py-1.5 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-accent file:text-on-accent file:cursor-pointer'
-                    />
+                    <FilePicker onChange={handleFileChange} cantidad={imagePreviews.length} />
                 </div>
                 {/* Save button */}
                 <div className="mt-6 text-right">

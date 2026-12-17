@@ -4,8 +4,14 @@
 
   Una "fila" es un ejercicio en el formulario:
     { name, exerciseId, slug, pesoPlan, unidad, plannedSets, repetitions,
-      series: [{ peso, hecha, editada, original? }] }
+      series: [{ peso, reps, hecha, editada, repsEditada, original? }] }
+
+  `reps` son las repeticiones que hiciste en esa serie. Vacias = las
+  planeadas: con un plan "8-10" no hay un numero que proponer, y obligarte a
+  escribir algo en cada serie seria peor que no anotarlo.
 */
+
+import { formatSets } from '../../services/format'
 
 export const esNumerico = (w) =>
     String(w ?? '').trim() === '' || /^\d+([.,]\d+)?$/.test(String(w).trim())
@@ -61,21 +67,33 @@ export const cambiarUnidad = (fila, nueva) => {
   el valor: si subiste a 62,5 en la tercera y seguiste asi, se corrige una
   sola vez.
 */
-export const cambiarSerie = (fila, s, campo, valor) => ({
-    ...fila,
-    series: fila.series.map((serie, si) => {
-        if (si === s) {
-            return campo === 'peso'
-                ? { ...serie, peso: valor, editada: true }
-                : { ...serie, [campo]: valor }
-        }
-        if (campo === 'peso' && si > s && !serie.editada) {
-            // copiada: el valor ya no es el del plan sino algo que escribiste.
-            return { ...serie, peso: valor, copiada: true }
-        }
-        return serie
-    }),
-})
+/*
+  Las repeticiones se copian igual que el peso: si en un plan "8-10" anotas
+  10 en la primera, las demas pasan a 10 y solo corregis la que bajo.
+*/
+const MARCAS = {
+    peso: { editada: 'editada', copiada: 'copiada' },
+    reps: { editada: 'repsEditada', copiada: 'repsCopiada' },
+}
+
+export const cambiarSerie = (fila, s, campo, valor) => {
+    const marca = MARCAS[campo]
+    return {
+        ...fila,
+        series: fila.series.map((serie, si) => {
+            if (si === s) {
+                return marca
+                    ? { ...serie, [campo]: valor, [marca.editada]: true }
+                    : { ...serie, [campo]: valor }
+            }
+            if (marca && si > s && !serie[marca.editada]) {
+                // copiada: el valor ya no es el del plan sino algo que escribiste.
+                return { ...serie, [campo]: valor, [marca.copiada]: true }
+            }
+            return serie
+        }),
+    }
+}
 
 export const agregarSerie = (fila) => {
     const ultima = fila.series[fila.series.length - 1]
@@ -83,6 +101,7 @@ export const agregarSerie = (fila) => {
         ...fila,
         series: [...fila.series, {
             peso: ultima?.peso ?? fila.pesoPlan,
+            reps: ultima?.reps ?? repsIniciales(fila.repetitions),
             hecha: true,
             editada: false,
             copiada: Boolean(ultima?.editada || ultima?.copiada),
@@ -91,6 +110,20 @@ export const agregarSerie = (fila) => {
 }
 
 /* ---------- Armar y guardar ---------- */
+
+/* Plan "10" -> "10" para arrancar; un rango o un texto ("8-10", "al fallo") -> vacio. */
+export const repsIniciales = (repetitions) => {
+    const r = String(repetitions ?? '').trim()
+    return /^\d+$/.test(r) ? r : ''
+}
+
+/*
+  Ejercicio sin peso: el plan no tiene peso (fondos, flexiones, dominadas).
+  Ahi no se piden kg ni la unidad de la maquina: lo que importa son las
+  repeticiones. Si igual anotas un peso (lastre), vuelve a ser con peso.
+*/
+export const sinPeso = (fila) =>
+    String(fila.pesoPlan ?? '').trim() === '' && fila.series.every(s => String(s.peso ?? '').trim() === '')
 
 /*
   Fila nueva a partir del ejercicio de la rutina.
@@ -123,17 +156,21 @@ export const filaDesdePlan = (ejercicio, contador = 0, ultimo = null) => {
         unidad: unidadUsada,
         plannedSets: plan,
         repetitions: String(ejercicio.repetitions ?? ''),
-        series: Array.from({ length: total }, (_, s) => ({ peso, hecha: s < hechas, editada: false })),
+        series: Array.from({ length: total }, (_, s) => ({
+            peso, reps: repsIniciales(ejercicio.repetitions), hecha: s < hechas, editada: false,
+        })),
     }
 }
 
 /* Fila del formulario -> registro que espera el servidor. */
 export const aRegistro = (f) => {
-    const setWeights = f.series.filter(s => s.hecha).map(s => String(s.peso).trim())
+    const hechas = f.series.filter(s => s.hecha)
+    const setWeights = hechas.map(s => String(s.peso ?? '').trim())
     return {
         name: f.name,
         exerciseId: f.exerciseId,
         setWeights,
+        setReps: hechas.map(s => String(s.reps ?? '').trim()),
         unit: unidad(f.unidad),
         // El servidor los deriva de setWeights; van igual por si no se hizo
         // ninguna serie (setWeights vacio).
@@ -145,3 +182,9 @@ export const aRegistro = (f) => {
 }
 
 export const seriesHechas = (f) => f.series.filter(s => s.hecha).length
+
+/* Lo registrado en texto corto: "60×10 · 60×9 kg", "3×12 reps". '' si no hay nada que mostrar. */
+export const resumenSeries = (f) => {
+    const hechas = f.series.filter(s => s.hecha)
+    return formatSets(hechas.map(s => s.peso), f.unidad, hechas.map(s => s.reps))
+}

@@ -31,9 +31,11 @@ const filaDesdeRegistro = (l) => {
     const pesos = l.setWeights?.length
         ? l.setWeights
         : Array.from({ length: l.completedSets || 0 }, () => l.weight ?? '')
+    const reps = l.setReps || []
     const plan = l.plannedSets || 0
     const total = Math.max(pesos.length, plan, 1)
     const ultimo = pesos[pesos.length - 1] ?? l.weight ?? ''
+    const ultimasReps = reps[pesos.length - 1] ?? ''
 
     return {
         name: l.name,
@@ -45,8 +47,11 @@ const filaDesdeRegistro = (l) => {
         repetitions: String(l.repetitions ?? ''),
         series: Array.from({ length: total }, (_, s) => (
             s < pesos.length
-                ? { peso: String(pesos[s]), hecha: true, editada: true, original: String(pesos[s]) }
-                : { peso: String(ultimo), hecha: false, editada: false }
+                ? {
+                    peso: String(pesos[s]), reps: String(reps[s] ?? ''),
+                    hecha: true, editada: true, repsEditada: true, original: String(pesos[s]),
+                }
+                : { peso: String(ultimo), reps: String(ultimasReps), hecha: false, editada: false }
         )),
     }
 }

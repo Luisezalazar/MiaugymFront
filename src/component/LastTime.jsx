@@ -41,7 +41,7 @@ export const LastTime = ({ registro, pesoPlaneado, unidadPlan = 'kg', size = 'sm
                 {/* Con peso por serie se ve cada una; los registros viejos
                     solo tienen un peso para todo el ejercicio. */}
                 {registro.setWeights?.length
-                    ? formatSets(registro.setWeights, registro.unit)
+                    ? (formatSets(registro.setWeights, registro.unit, registro.setReps) || `${registro.completedSets}/${registro.plannedSets}`)
                     : <>{registro.weight ? formatWeight(registro.weight, registro.unit) : '—'} · {registro.completedSets}/{registro.plannedSets}</>}
             </span>
             {comparable && Math.abs(actual - anterior) > 0.01 && (

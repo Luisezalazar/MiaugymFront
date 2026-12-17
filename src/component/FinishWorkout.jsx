@@ -5,9 +5,8 @@ import { useLang } from '../context/language'
 import { BASE_URL } from '../services/apiConfig'
 import { fechaLocal } from '../services/localDate'
 import { encolar } from '../services/outbox'
-import { formatSets } from '../services/format'
 import { ExerciseFrame } from './ExerciseFrame'
-import { aRegistro, seriesHechas } from './workout/setsModel'
+import { aRegistro, seriesHechas, resumenSeries } from './workout/setsModel'
 
 /*
   Cierre del entrenamiento.
@@ -145,8 +144,8 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
                                         <div className="min-w-0 flex-1">
                                             <div className="font-medium text-ink truncate">{e.name}</div>
                                             <div className="text-xs text-ink-muted mt-0.5 tabular-nums truncate">
-                                                {formatSets(fila.series.filter(s => s.hecha).map(s => s.peso), fila.unidad)}
-                                                {' · '}{seriesHechas(fila)}/{fila.plannedSets}
+                                                {/* Sin peso ni reps no hay resumen: solo el x/y, sin un punto suelto. */}
+                                                {resumenSeries(fila) ? `${resumenSeries(fila)} · ` : ''}{seriesHechas(fila)}/{fila.plannedSets}
                                             </div>
                                         </div>
                                         <Pencil size={16} className="shrink-0 text-ink-faint" />

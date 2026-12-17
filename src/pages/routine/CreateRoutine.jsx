@@ -3,6 +3,11 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/auth'
 import { ExercisePicker } from '../../component/ExercisePicker'
+import { ExerciseNameInput } from '../../component/ExerciseNameInput'
+import { esCorporal, enfocar } from '../../component/workout/equipo'
+
+// Ejercicio con el propio cuerpo y sin lastre escrito: no se muestran los kg.
+const sinKg = (ejercicio) => esCorporal(ejercicio.equipment) && !String(ejercicio.weight ?? '').trim()
 import { ExerciseFrame } from '../../component/ExerciseFrame'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
@@ -33,11 +38,13 @@ export const CreateRoutine = () => {
     setExercises(newExercises);
   }
 
+  // El cursor va directo al nombre del ejercicio nuevo.
   const addExercise = () => {
     setExercises([
       ...exercises,
       { name: "", weight: "", series: "", repetitions: "", exerciseId: null, slug: null },
     ]);
+    enfocar(`nombre-ej-${exercises.length}`)
   };
 
   // Al elegir del catalogo se completa el nombre y se guarda el vinculo.
@@ -48,14 +55,18 @@ export const CreateRoutine = () => {
       name: exercise.name,
       exerciseId: exercise.id,
       slug: exercise.slug,
+      equipment: exercise.equipment ?? null,
     }
     setExercises(next)
+    // Elegido el ejercicio, lo siguiente es el peso (o las series, si es
+    // con el propio cuerpo).
+    enfocar(`${esCorporal(exercise.equipment) ? 'series' : 'peso'}-ej-${index}`)
   }
 
   // Desvincular deja el nombre escrito pero lo vuelve texto libre.
   const unlinkExercise = (index) => {
     const next = [...exercises]
-    next[index] = { ...next[index], exerciseId: null, slug: null }
+    next[index] = { ...next[index], exerciseId: null, slug: null, equipment: null }
     setExercises(next)
   }
 
@@ -111,6 +122,7 @@ export const CreateRoutine = () => {
     }
     catch (error) {
       console.log("Error crearting routine: ", error)
+      setLoading(false)
     }
 
 
@@ -199,7 +211,7 @@ export const CreateRoutine = () => {
                 /* Vinculado al catalogo: se muestra la ilustracion y el nombre fijo */
                 <div className='flex items-center gap-3 px-3 py-2 rounded-lg bg-raised border border-accent'>
                   <ExerciseFrame slug={exercise.slug} size={40} />
-                  <span className='flex-1 min-w-0 font-medium text-ink truncate'>{exercise.name}</span>
+                  <span className='flex-1 min-w-0 font-medium text-ink leading-snug line-clamp-2'>{exercise.name}</span>
                   <button type='button' onClick={() => unlinkExercise(index)}
                     aria-label={t('form.unlink')}
                     title={t('form.unlink')}
@@ -208,12 +220,18 @@ export const CreateRoutine = () => {
                   </button>
                 </div>
               ) : (
-                /* Sin vincular: texto libre + acceso al catalogo */
-                <div className='flex gap-2'>
-                  <input type="text" value={exercise.name}
-                    onChange={(e) => handleChange(index, "name", e.target.value)}
-                    className='flex-1 min-w-0 px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
-                    placeholder={t('form.namePlaceholder')} />
+                /* Sin vincular: texto libre con sugerencias del catalogo,
+                   y el librito para recorrerlo entero (o por musculo). */
+                <div className='flex items-start gap-2'>
+                  <ExerciseNameInput
+                    value={exercise.name}
+                    onChange={(texto) => handleChange(index, "name", texto)}
+                    onSelect={(ex) => pickFromCatalog(index, ex)}
+                    inputId={`nombre-ej-${index}`}
+                    placeholder={t('form.namePlaceholder')}
+                    className='flex-1 min-w-0'
+                    listaClassName='-mr-[3.25rem]'
+                    required />
                   <button type='button' onClick={() => setPickerFor(index)}
                     className='flex items-center gap-1.5 px-3 py-2.5 rounded-lg shrink-0 text-sm font-medium
                       border border-line text-ink-muted hover:text-accent hover:border-accent transition'>
@@ -227,13 +245,14 @@ export const CreateRoutine = () => {
                 <div>
                   <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.weight')}</label>
                   <div className='relative'>
-                      <input type="number" value={exercise.weight}
+                      <input type="text" inputMode="decimal" value={exercise.weight ?? ''}
+                          id={`peso-ej-${index}`}
                           onChange={(e) => handleChange(index, "weight", e.target.value)}
-                          className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition pr-11'
-                          placeholder='0' />
+                          className={`w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition ${sinKg(exercise) ? '' : 'pr-11'}`}
+                          placeholder={sinKg(exercise) ? t('track.bodyweight') : '0'} />
                       {/* La unidad va dentro del campo y se toca para cambiarla:
                           hay maquinas en libras. */}
-                      <button type='button'
+                      {!sinKg(exercise) && (<button type='button'
                           onClick={() => handleChange(index, "unit", exercise.unit === 'lb' ? 'kg' : 'lb')}
                           aria-label={t('track.unit')}
                           title={t('track.unitToggle')}
@@ -241,12 +260,14 @@ export const CreateRoutine = () => {
                             bg-accent-soft text-accent hover:bg-accent hover:text-on-accent transition'>
                           {exercise.unit === 'lb' ? 'lb' : 'kg'}
                       </button>
+                      )}
                   </div>
                 </div>
                 <div>
                   <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.series')}</label>
                   <input type="number" value={exercise.series}
-                    onChange={(e) => handleChange(index, "series", e.target.value)}
+                    id={`series-ej-${index}`} inputMode="numeric"
+                    onChange={(e) => handleChange(index, "series", e.target.value)} required min={1} step={1}
                     className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition' placeholder='0' />
                 </div>
                 <div>

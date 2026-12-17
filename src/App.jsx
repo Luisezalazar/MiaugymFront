@@ -24,11 +24,13 @@ import { EditGoal } from './pages/weightgoal/EditGoal'
 import { Progress } from './pages/progress/Progress'
 import { OfflineBadge } from './component/OfflineBadge'
 import { BottomNav } from './component/nav/BottomNav'
+import { ScrollToTop } from './component/nav/ScrollToTop'
 
 export const App = () => {
   return (
     <>
       <AuthProvider>
+        <ScrollToTop />
         <Navbar></Navbar>
         <main className='app-main bg-surface text-ink'>
           <Routes>

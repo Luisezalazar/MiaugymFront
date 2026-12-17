@@ -38,12 +38,34 @@ export const formatWeight = (weight, unit = 'kg') => {
  * Si todas son iguales se agrupan: es el caso mas comun y repetir el mismo
  * numero cuatro veces no dice nada.
  */
-export const formatSets = (setWeights, unit = 'kg') => {
+export const formatSets = (setWeights, unit = 'kg', setReps = []) => {
+    const u = unidadDe(unit)
+    const numerico = (w) => /^\d+([.,]\d+)?$/.test(w)
+
+    /*
+      Con repeticiones anotadas:
+        60x10, 60x10, 60x10   -> "60 kg · 3×10"
+        60x10, 60x9, 62,5x8   -> "60×10 · 60×9 · 62,5×8 kg"
+        sin peso: 12, 12, 10  -> "12 · 12 · 10 reps"
+    */
+    const reps = (setReps || []).map(r => String(r ?? '').trim())
+    if (reps.some(Boolean)) {
+        const pesos = (setWeights || []).map(w => String(w ?? '').trim())
+        const pares = pesos.map((w, i) => ({ w, r: reps[i] || '' }))
+        if (pares.length === 0) return ''
+
+        if (pares.every(p => !p.w)) {
+            const rs = pares.map(p => p.r || '?')
+            return rs.every(r => r === rs[0]) ? `${rs.length}×${rs[0]} reps` : `${rs.join(' · ')} reps`
+        }
+        const iguales = pares.every(p => p.w === pares[0].w && p.r === pares[0].r)
+        if (iguales && numerico(pares[0].w) && pares[0].r) return `${pares[0].w} ${u} · ${pares.length}×${pares[0].r}`
+        const texto = pares.map(p => (p.r ? `${p.w || '—'}×${p.r}` : (p.w || '—'))).join(' · ')
+        return pares.every(p => !p.w || numerico(p.w)) ? `${texto} ${u}` : texto
+    }
+
     const series = (setWeights || []).map(w => String(w ?? '').trim()).filter(Boolean)
     if (series.length === 0) return ''
-    const u = unidadDe(unit)
-
-    const numerico = (w) => /^\d+([.,]\d+)?$/.test(w)
     const todasIguales = series.every(w => w === series[0])
 
     if (todasIguales) {

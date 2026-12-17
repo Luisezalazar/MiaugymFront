@@ -533,9 +533,13 @@ export const Progress = () => {
                                                 <li key={l.id} className="flex justify-between gap-3 text-sm">
                                                     <span className="text-ink-muted truncate">{l.name}</span>
                                                     <span className="text-ink-faint shrink-0 tabular-nums">
-                                                        {l.setWeights?.length
-                                                            ? `${formatSets(l.setWeights, l.unit)} · ${l.completedSets}/${l.plannedSets}`
-                                                            : `${l.weight ? `${formatWeight(l.weight, l.unit)} · ` : ''}${l.completedSets}/${l.plannedSets}`}
+                                                        {(() => {
+                                                            // Sin peso ni reps queda solo "3/3", sin un punto suelto.
+                                                            const detalle = l.setWeights?.length
+                                                                ? formatSets(l.setWeights, l.unit, l.setReps)
+                                                                : formatWeight(l.weight, l.unit)
+                                                            return `${detalle ? `${detalle} · ` : ''}${l.completedSets}/${l.plannedSets}`
+                                                        })()}
                                                     </span>
                                                 </li>
                                             ))}

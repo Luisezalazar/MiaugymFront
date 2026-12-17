@@ -1,8 +1,8 @@
-import { Minus, Check, ArrowLeft, Plus, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus } from 'lucide-react'
+import { Check, ArrowLeft, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus, TrendingUp, X } from 'lucide-react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ExerciseFrame } from '../../component/ExerciseFrame'
-import { formatWeight, formatSets } from '../../services/format'
+import { formatWeight } from '../../services/format'
 import { ExerciseFocus } from '../../component/ExerciseFocus'
 import { useLang } from '../../context/language'
 import { FinishWorkout } from '../../component/FinishWorkout'
@@ -11,12 +11,48 @@ import { useAuth } from '../../context/auth'
 import { BASE_URL } from '../../services/apiConfig'
 import { useNavigate } from 'react-router-dom'
 import { LogExercise } from '../../component/workout/LogExercise'
-import { filaDesdePlan } from '../../component/workout/setsModel'
+import { filaDesdePlan, seriesHechas, resumenSeries } from '../../component/workout/setsModel'
+import { sugerirPeso } from '../../component/workout/progresion'
 import { SinIlustracion } from '../../component/ExerciseArt'
 import { ExercisePicker } from '../../component/ExercisePicker'
 import { leerBorrador, guardarBorrador, borrarBorrador, firmaDe } from '../../services/workoutDraft'
 
-const pesosHechos = (fila) => fila.series.filter(s => s.hecha).map(s => s.peso)
+/*
+  Descanso elegido para cada rutina, en segundos (0 = sin cronometro). Se
+  elige en el momento de entrenar: antes habia que marcarlo al crear la
+  rutina y despues no se podia cambiar sin editarla.
+*/
+const OPCIONES_DESCANSO = [0, 60, 90, 120, 180]
+const claveDescanso = (id) => `miaugym.descanso.${id}`
+const leerDescanso = (routine) => {
+    const guardado = localStorage.getItem(claveDescanso(routine?.id))
+    if (guardado !== null && Number.isFinite(Number(guardado))) return Number(guardado)
+    return Number(routine?.duration) || 0
+}
+const mmss = (seg) => `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`
+
+/*
+  Aviso de fin de descanso. Vibra donde se puede (Android); el iPhone no deja
+  vibrar desde una web, asi que ahi suena un pitido corto.
+*/
+const avisarFinDeDescanso = (audio) => {
+    if ('vibrate' in navigator) {
+        navigator.vibrate([300, 100, 300])
+        return
+    }
+    try {
+        const ctx = audio.current
+        if (!ctx) return
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.frequency.value = 880
+        gain.gain.setValueAtTime(0.2, ctx.currentTime)
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6)
+        osc.connect(gain).connect(ctx.destination)
+        osc.start()
+        osc.stop(ctx.currentTime + 0.6)
+    } catch { /* sin audio: no pasa nada */ }
+}
 
 export const SeeRoutine = () => {
 
@@ -54,9 +90,22 @@ export const SeeRoutine = () => {
     const [registrando, setRegistrando] = useState(null)
     const [filaEnEdicion, setFilaEnEdicion] = useState(null)
 
-    const [timeLeft, setTimeLeft] = useState(routine?.duration || 0)
+    const [descanso, setDescansoState] = useState(() => leerDescanso(routine))
+    const [timeLeft, setTimeLeft] = useState(() => leerDescanso(routine))
     const [isRunning, setIsRunning] = useState(false)
     const timeRef = useRef(null)
+    // Momento en que termina el descanso en curso. Se cuenta contra el reloj y
+    // no restando de a un segundo: con el celular bloqueado el navegador
+    // frena los intervalos y el cronometro se atrasaba.
+    const finRef = useRef(null)
+    const audioRef = useRef(null)
+
+    const elegirDescanso = (seg) => {
+        localStorage.setItem(claveDescanso(routine.id), String(seg))
+        setDescansoState(seg)
+        setIsRunning(false)
+        setTimeLeft(seg)
+    }
 
     // 'list' = todos los ejercicios; 'focus' = uno por pantalla.
     /*
@@ -80,15 +129,31 @@ export const SeeRoutine = () => {
     const [startedAt, setStartedAt] = useState(() => borrador?.startedAt || new Date().toISOString())
     const navigate = useNavigate()
 
-    const [countSeries, setCountSeries] = useState(0)
-    const timeOut = useRef(null)
+    /* ---------- Sugerencia de peso ---------- */
+    // Sugerencias descartadas con "Ahora no", por indice.
+    const [descartadas, setDescartadas] = useState({})
+    const [subiendo, setSubiendo] = useState(null)
 
-    const handleIncrease = () => setCountSeries(prev => prev + 1)
-    const handleDecrease = () => setCountSeries(prev => (prev > 0 ? prev - 1 : 0))
-    const handleReset = () => {
-        timeOut.current = setTimeout(() => setCountSeries(0), 500)
+    const subirPeso = async (index, peso) => {
+        const e = exercises[index]
+        const token = getToken()
+        if (!token || !e?.id) return
+        setSubiendo(index)
+        try {
+            const r = await fetch(`${BASE_URL}/routineExercise/updateWeight/${e.id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ weight: peso }),
+            })
+            if (!r.ok) return
+            const actualizado = await r.json()
+            setExercises(prev => prev.map((x, i) => (i === index ? { ...x, weight: actualizado.weight } : x)))
+        } catch (err) {
+            console.error('Error actualizando el peso:', err)
+        } finally {
+            setSubiendo(null)
+        }
     }
-    const stopTimeOut = () => clearTimeout(timeOut.current)
 
     /* Abre el panel para registrar (o corregir) un ejercicio. */
     const abrirRegistro = (index, contador = count[index] || 0) => {
@@ -179,11 +244,30 @@ export const SeeRoutine = () => {
         }
     }
 
-    //Reset 0 chronometer
+    /*
+      Arranca (o reinicia) el descanso. Sin cronometro elegido no hace nada:
+      si no lo pediste, no vibra.
+    */
     const startTimer = () => {
-        if (timeLeft === 0) {
-            setTimeLeft(routine.duration)
+        if (!descanso) return
+        // El audio solo se puede preparar con un toque del usuario: este es.
+        if (!('vibrate' in navigator) && !audioRef.current && window.AudioContext) {
+            audioRef.current = new window.AudioContext()
         }
+        setTimeLeft(descanso)
+        finRef.current = Date.now() + descanso * 1000
+        setIsRunning(true)
+    }
+
+    const pausarOReanudar = () => {
+        if (isRunning) {
+            setIsRunning(false)
+            return
+        }
+        const desde = timeLeft > 0 ? timeLeft : descanso
+        if (!desde) return
+        setTimeLeft(desde)
+        finRef.current = Date.now() + desde * 1000
         setIsRunning(true)
     }
 
@@ -193,21 +277,18 @@ export const SeeRoutine = () => {
             navigator.vibrate(50)
         }
 
-        timeRef.current = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    clearInterval(timeRef.current)
-                    timeRef.current = null
-                    setIsRunning(false)
-
-                    if ("vibrate" in navigator) {
-                        navigator.vibrate([300, 100, 300])
-                    }
-                    return 0
-                }
-                return prev - 1
-            })
-        }, 1000)
+        const tick = () => {
+            const restante = Math.max(0, Math.ceil((finRef.current - Date.now()) / 1000))
+            setTimeLeft(restante)
+            if (restante <= 0) {
+                clearInterval(timeRef.current)
+                timeRef.current = null
+                setIsRunning(false)
+                avisarFinDeDescanso(audioRef)
+            }
+        }
+        tick()
+        timeRef.current = setInterval(tick, 250)
 
         return () => {
             if (timeRef.current) {
@@ -270,9 +351,10 @@ export const SeeRoutine = () => {
 
     const doneCount = Object.values(completed).filter(Boolean).length
     const progress = exercises.length ? (doneCount / exercises.length) * 100 : 0
-    const restTotal = routine.duration || 0
-    const restProgress = restTotal ? (timeLeft / restTotal) * 100 : 0
-    const reloj = `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`
+    const restProgress = descanso ? (timeLeft / descanso) * 100 : 0
+    const reloj = mmss(timeLeft)
+    // Lo registrado, en texto corto: "60×10 · 60×9 kg" o "3×12 reps".
+    const resumen = (fila) => resumenSeries(fila) || t('track.setsDoneN', { n: seriesHechas(fila) })
 
     return (
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6">
@@ -341,10 +423,12 @@ export const SeeRoutine = () => {
                 </div>
             )}
 
-            {/* Cronometro de descanso: pegado arriba, legible a un brazo de distancia */}
-            {restTotal > 0 && (
-                <div className="sticky top-16 z-30 mb-6 bg-raised border border-line rounded-xl p-4">
-                    <div className="flex items-center justify-between gap-4">
+            {/* Descanso. Con un tiempo elegido queda pegado arriba, legible a un
+                brazo de distancia, y arranca solo al sumar una serie. Sin
+                tiempo es una fila chica: no vibra ni molesta. */}
+            <div className={`${descanso ? 'sticky top-16 z-30 p-4' : 'px-4 py-3'} mb-5 bg-raised border border-line rounded-xl`}>
+                {descanso > 0 && (
+                    <div className="flex items-center justify-between gap-4 mb-3">
                         <div>
                             <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('train.rest')}</div>
                             <div
@@ -352,78 +436,77 @@ export const SeeRoutine = () => {
                                     ${isRunning ? 'text-accent' : 'text-ink'}`}
                                 translate="no"
                             >
-                                {String(Math.floor(timeLeft / 60)).padStart(2, "0")}:
-                                {String(timeLeft % 60).padStart(2, "0")}
+                                {reloj}
                             </div>
                         </div>
-
                         <div className="flex items-center gap-2">
                             <button
-                                onClick={() => { setTimeLeft(routine.duration); setIsRunning(false) }}
+                                onClick={() => { setIsRunning(false); setTimeLeft(descanso) }}
                                 aria-label={t('train.resetTimer')}
                                 className='p-2.5 rounded-lg border border-line text-ink-muted
                                   hover:text-ink hover:bg-sunken transition'>
                                 <RotateCcw size={20} />
                             </button>
                             <button
-                                onClick={() => setIsRunning(prev => !prev)}
+                                onClick={pausarOReanudar}
                                 aria-label={isRunning ? t('train.pauseTimer') : t('train.resumeTimer')}
                                 className='p-2.5 rounded-lg bg-accent text-on-accent hover:bg-accent-hover transition'>
                                 {isRunning ? <Pause size={20} /> : <Play size={20} />}
                             </button>
                         </div>
                     </div>
+                )}
 
-                    {/* Interruptor del descanso automatico */}
-                    <label className="flex items-center gap-2 mt-3 text-xs text-ink-muted cursor-pointer">
-                        <input
-                            type="checkbox"
-                            checked={autoRest}
-                            onChange={toggleAutoRest}
-                            className="accent-current text-accent"
-                        />
-                        {t('train.autoRest')}
-                    </label>
-
-                    {/* Barra que vacia: se lee el descanso restante sin leer numeros */}
-                    <div className="h-1 w-full bg-sunken rounded-full overflow-hidden mt-3">
-                        <div className="h-full bg-accent transition-all duration-1000 ease-linear"
-                            style={{ width: `${restProgress}%` }} />
+                {/* Elegir el descanso: sin cronometro o un tiempo. Mientras corre
+                    se esconde, para que la tarjeta pegada ocupe poco. */}
+                {!isRunning && (
+                <div className="flex items-center gap-2 flex-wrap">
+                    {!descanso && (
+                        <span className="text-sm font-medium text-ink mr-1">{t('train.rest')}</span>
+                    )}
+                    <div role="radiogroup" aria-label={t('train.restPick')} className="flex flex-wrap gap-1.5">
+                        {OPCIONES_DESCANSO.map(seg => (
+                            <button
+                                key={seg}
+                                type="button"
+                                role="radio"
+                                aria-checked={descanso === seg}
+                                onClick={() => elegirDescanso(seg)}
+                                className={`px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums border transition
+                                    ${descanso === seg
+                                        ? 'bg-accent border-accent text-on-accent'
+                                        : 'border-line text-ink-muted hover:text-ink hover:border-ink-muted'}`}
+                            >
+                                {seg === 0 ? t('train.restNone') : mmss(seg)}
+                            </button>
+                        ))}
                     </div>
                 </div>
-            )}
+                )}
+                {!descanso && (
+                    <p className="text-xs text-ink-faint mt-2">{t('train.restHint')}</p>
+                )}
 
-            {/* Contador global de series */}
-            <div className='flex items-center justify-between gap-3 mb-5
-              bg-raised border border-line rounded-xl px-4 py-3'>
-                <div>
-                    <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('train.totalSets')}</div>
-                    <div className="text-2xl font-bold tabular-nums text-ink" translate='no'>{countSeries}</div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <button
-                        type='button'
-                        onClick={handleDecrease}
-                        onMouseDown={handleReset}
-                        onTouchStart={handleReset}
-                        onMouseUp={stopTimeOut}
-                        onTouchEnd={stopTimeOut}
-                        onMouseLeave={stopTimeOut}
-                        aria-label={t('train.decreaseSet')}
-                        className='p-2.5 rounded-lg border border-line text-ink-muted
-                          hover:text-ink hover:bg-sunken transition'>
-                        <Minus size={20} />
-                    </button>
-                    <button
-                        translate='no'
-                        type='button'
-                        onClick={() => { handleIncrease(); if (autoRest) startTimer() }}
-                        aria-label={t('train.addSet')}
-                        className='flex items-center gap-1.5 px-4 py-2.5 rounded-lg font-semibold
-                          bg-accent text-on-accent hover:bg-accent-hover transition'>
-                        <Plus size={18} /> {t('train.addSet')}
-                    </button>
-                </div>
+                {descanso > 0 && (
+                    <>
+                        {/* Interruptor del descanso automatico */}
+                        {!isRunning && <label className="flex items-center gap-2 mt-3 text-xs text-ink-muted cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={autoRest}
+                                onChange={toggleAutoRest}
+                                className="accent-current text-accent"
+                            />
+                            {t('train.autoRest')}
+                        </label>}
+
+                        {/* Barra que vacia: se lee el descanso restante sin leer numeros */}
+                        <div className="h-1 w-full bg-sunken rounded-full overflow-hidden mt-3">
+                            <div className="h-full bg-accent transition-all duration-300 ease-linear"
+                                style={{ width: `${restProgress}%` }} />
+                        </div>
+                    </>
+                )}
             </div>
 
             {/* Vista de enfoque: un ejercicio por pantalla */}
@@ -444,9 +527,12 @@ export const SeeRoutine = () => {
             {view === 'list' && exercises.length > 0 ? (
                 <ul className='space-y-3'>
                     {exercises.map((e, index) => {
-                        const total = parseInt(e.series) || 0
-                        const done = count[index] || 0
                         const isDone = completed[index]
+                        // Registrado con el tilde (sin usar "+ Serie"): los puntos
+                        // muestran las series que anotaste, no quedan en 0.
+                        const done = isDone ? seriesHechas(registros[index]) : (count[index] || 0)
+                        const total = Math.max(parseInt(e.series) || 0, done)
+                        const sugerencia = !isDone && !descartadas[index] && sugerirPeso(e, ultimos[e.name])
 
                         return (
                             <li key={index}
@@ -488,8 +574,12 @@ export const SeeRoutine = () => {
                                             </div>
                                         )}
                                         <div className='flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm text-ink-muted'>
-                                            <span className='tabular-nums'>{formatWeight(e.weight, e.unit)}</span>
-                                            <span className='text-ink-faint'>·</span>
+                                            {formatWeight(e.weight, e.unit) && (
+                                                <>
+                                                    <span className='tabular-nums'>{formatWeight(e.weight, e.unit)}</span>
+                                                    <span className='text-ink-faint'>·</span>
+                                                </>
+                                            )}
                                             <span className='tabular-nums'>{e.series} × {e.repetitions}</span>
                                         </div>
                                         {/* Registrado: lo que hiciste. Si no, con cuanto venias. */}
@@ -497,12 +587,39 @@ export const SeeRoutine = () => {
                                             <button type='button' onClick={() => abrirRegistro(index)}
                                                 className='mt-1.5 flex items-center gap-1.5 text-sm font-medium text-success hover:underline tabular-nums text-left'>
                                                 <Check size={15} className='shrink-0' />
-                                                {formatSets(pesosHechos(registros[index]), registros[index].unidad)}
+                                                {resumen(registros[index])}
                                                 <Pencil size={13} className='shrink-0 text-ink-faint' />
                                             </button>
                                         ) : (
                                             <div className='mt-1'>
                                                 <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} unidadPlan={e.unit} />
+                                            </div>
+                                        )}
+                                        {/* La vez pasada pudiste mas: subir el plan con un toque. */}
+                                        {sugerencia && (
+                                            <div className='mt-2 flex items-center gap-2 flex-wrap'>
+                                                <button
+                                                    type='button'
+                                                    disabled={subiendo === index}
+                                                    onClick={() => subirPeso(index, sugerencia.peso)}
+                                                    className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold
+                                                        bg-success-soft text-success border border-success hover:opacity-90 transition disabled:opacity-50'
+                                                >
+                                                    <TrendingUp size={14} />
+                                                    {t('train.raiseTo', { peso: formatWeight(sugerencia.peso, e.unit) })}
+                                                </button>
+                                                <span className='text-xs text-ink-faint'>
+                                                    {t(sugerencia.motivo === 'reps' ? 'train.raiseWhyReps' : 'train.raiseWhyHeavier')}
+                                                </span>
+                                                <button
+                                                    type='button'
+                                                    onClick={() => setDescartadas(prev => ({ ...prev, [index]: true }))}
+                                                    aria-label={t('train.raiseDismiss')}
+                                                    title={t('train.raiseDismiss')}
+                                                    className='p-1 rounded text-ink-faint hover:text-ink transition'
+                                                >
+                                                    <X size={14} />
+                                                </button>
                                             </div>
                                         )}
                                     </div>

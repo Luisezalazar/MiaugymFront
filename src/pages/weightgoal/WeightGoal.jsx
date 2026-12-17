@@ -2,9 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
 import { X } from "lucide-react"
-import { ArrowRight, Edit, Images, Plus, Scale, Trash2 } from "lucide-react"
+import { ArrowRight, Check, Edit, Images, Pencil, Plus, Scale, Target, Trash2 } from "lucide-react"
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
+import { ProgressChart } from '../../component/ProgressChart'
+import { pesoNumero, conComa, notaVisible } from '../../services/peso'
 
 export const WeightGoal = () => {
   const [goal, setGoal] = useState([])
@@ -72,8 +74,51 @@ export const WeightGoal = () => {
     }
   }
 
+  /* ---------- Meta de peso: se pone una vez, no en cada registro ---------- */
+  const [meta, setMeta] = useState(null)
+  const [editandoMeta, setEditandoMeta] = useState(false)
+  const [metaTexto, setMetaTexto] = useState('')
+  const [errorMeta, setErrorMeta] = useState('')
+
+  const fetchMeta = async () => {
+    const token = await getToken()
+    if (!user || !token) return
+    try {
+      const r = await fetch(`${BASE_URL}/goals/getTarget`, { headers: { Authorization: `Bearer ${token}` } })
+      if (r.ok) setMeta((await r.json()).targetWeight ?? null)
+    } catch (error) {
+      console.error('Error fetching target weight:', error)
+    }
+  }
+
+  const guardarMeta = async (e) => {
+    e.preventDefault()
+    const token = await getToken()
+    if (!token) return
+    setErrorMeta('')
+    try {
+      const r = await fetch(`${BASE_URL}/goals/setTarget`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetWeight: metaTexto.trim() }),
+      })
+      if (!r.ok) { setErrorMeta(t('goal.errWeight')); return }
+      setMeta((await r.json()).targetWeight ?? null)
+      setEditandoMeta(false)
+    } catch {
+      setErrorMeta(t('goal.errNetwork'))
+    }
+  }
+
+  const abrirMeta = () => {
+    setMetaTexto(meta ? conComa(meta) : '')
+    setErrorMeta('')
+    setEditandoMeta(true)
+  }
+
   useEffect(() => {
     fetchGoals()
+    fetchMeta()
   }, [user])
 
 
@@ -172,6 +217,16 @@ export const WeightGoal = () => {
 
   const hasImages = goal.some((g) => g.images?.length)
 
+  // Del registro mas reciente al mas viejo; el grafico los ordena solo.
+  const pesoDe = (g) => g.weightKg ?? pesoNumero(g.weight)
+  const actual = goal.length ? pesoDe([...goal].sort((a, b) => new Date(b.date) - new Date(a.date))[0]) : null
+  // De viejo a nuevo por fecha y hora: dos registros del mismo dia no se invierten.
+  const puntos = [...goal]
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .map(g => ({ localDate: new Date(g.date).toLocaleDateString('en-CA'), weight: pesoDe(g), unit: 'kg' }))
+    .filter(p => p.weight)
+  const falta = actual && meta ? Math.round((actual - meta) * 10) / 10 : null
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
 
@@ -193,6 +248,81 @@ export const WeightGoal = () => {
           {t('goal.create')}
         </Link>
       </div>
+
+      {/* Meta y progreso: cuanto pesas, a cuanto queres llegar y cuanto falta */}
+      {!loading && (
+        <section className="bg-raised border border-line rounded-xl p-4 mb-5">
+          {editandoMeta ? (
+            <form onSubmit={guardarMeta} className="flex flex-wrap items-end gap-2">
+              <label className="flex-1 min-w-[10rem]">
+                <span className="block text-sm font-medium text-ink mb-1.5">{t('goal.targetLabel')}</span>
+                <div className="relative">
+                  <input
+                    type="text" inputMode="decimal" autoFocus
+                    value={metaTexto} onChange={(e) => setMetaTexto(e.target.value)}
+                    placeholder="75"
+                    className="w-full pl-3 pr-10 py-2 rounded-lg bg-sunken border border-line text-ink tabular-nums
+                      focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-faint pointer-events-none">kg</span>
+                </div>
+              </label>
+              <button type="submit" className="px-4 py-2 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition inline-flex items-center gap-1.5">
+                <Check size={16} /> {t('goal.saveTarget')}
+              </button>
+              <button type="button" onClick={() => setEditandoMeta(false)} className="px-3 py-2 rounded-lg border border-line text-ink-muted hover:text-ink transition">
+                {t('goal.cancel')}
+              </button>
+              {errorMeta && <p role="alert" className="w-full text-sm text-danger">{errorMeta}</p>}
+            </form>
+          ) : meta ? (
+            <div className="flex items-start justify-between gap-3">
+              <div className="grid grid-cols-2 gap-x-6 gap-y-1">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('goal.current')}</div>
+                  <div className="text-2xl font-bold tabular-nums">{actual ? `${conComa(actual)} kg` : '—'}</div>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint flex items-center gap-1">
+                    <Target size={12} /> {t('goal.target')}
+                  </div>
+                  <div className="text-2xl font-bold tabular-nums text-success">{conComa(meta)} kg</div>
+                </div>
+                {falta !== null && (
+                  <p className="col-span-2 text-sm text-ink-muted mt-1">
+                    {Math.abs(falta) < 0.1
+                      ? t('goal.reached')
+                      : t(falta > 0 ? 'goal.toLose' : 'goal.toGain', { kg: conComa(Math.abs(falta)) })}
+                  </p>
+                )}
+              </div>
+              <button onClick={abrirMeta} aria-label={t('goal.editTarget')} title={t('goal.editTarget')}
+                className="p-2 rounded-lg border border-line text-ink-muted hover:text-ink hover:bg-sunken transition shrink-0">
+                <Pencil size={16} />
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-full bg-accent-soft text-accent"><Target size={18} /></div>
+                <div>
+                  <div className="font-semibold text-ink">{t('goal.noTargetTitle')}</div>
+                  <div className="text-sm text-ink-muted">{t('goal.noTargetText')}</div>
+                </div>
+              </div>
+              <button onClick={abrirMeta} className="px-3 py-2 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition">
+                {t('goal.setTarget')}
+              </button>
+            </div>
+          )}
+
+          {goal.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-line">
+              <ProgressChart datos={puntos} meta={meta} vacio={t('goal.chartEmpty')} />
+            </div>
+          )}
+        </section>
+      )}
 
       {/* La ayuda de comparacion solo aparece si hay imagenes que comparar */}
       {hasImages && (
@@ -227,12 +357,14 @@ export const WeightGoal = () => {
                   <div className="text-xs text-ink-faint">
                     {fechaLarga(g.date)}
                   </div>
-                  <h2 className="font-semibold text-ink mt-0.5 break-words">{g.objective}</h2>
+                  {notaVisible(g.objective) && (
+                    <p className="text-ink mt-0.5 break-words">{notaVisible(g.objective)}</p>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
-                    <div className="text-2xl font-bold tabular-nums leading-none">{g.weight}</div>
+                    <div className="text-2xl font-bold tabular-nums leading-none">{pesoDe(g) ? conComa(pesoDe(g)) : g.weight}</div>
                     <div className="text-xs text-ink-faint mt-0.5">kg</div>
                   </div>
 

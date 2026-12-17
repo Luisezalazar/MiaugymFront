@@ -2,7 +2,7 @@ import React from 'react'
 import { Check, Plus } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { ExerciseFrame } from '../ExerciseFrame'
-import { esNumerico, cambiarSerie, agregarSerie, cambiarUnidad, unidad, UNIDADES } from './setsModel'
+import { esNumerico, cambiarSerie, agregarSerie, cambiarUnidad, unidad, sinPeso, UNIDADES } from './setsModel'
 
 /*
   Editor de series de un ejercicio, compartido por "Terminar entrenamiento"
@@ -42,6 +42,8 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
     const { t } = useLang()
     const hechas = f.series.filter(s => s.hecha).length
     const numerico = esNumerico(f.pesoPlan)
+    // Fondos, flexiones: sin kg ni unidad de maquina, solo repeticiones.
+    const corporal = sinPeso(f)
     const u = unidad(f.unidad)
     const etiqueta = (n) => t('track.setN').replace('{n}', n)
 
@@ -64,7 +66,7 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
             </div>
             )}
 
-            {numerico && (
+            {numerico && !corporal && (
                 <div className={`flex items-center justify-between gap-3 ${sinEncabezado ? '' : 'mt-3'}`}>
                     <span className="text-xs text-ink-muted">{t('track.unitHint')}</span>
                     <SelectorUnidad
@@ -75,18 +77,25 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                 </div>
             )}
 
-            {/* Una fila por serie. Tocar el numero la marca o desmarca. */}
-            <ol className="mt-3 space-y-1.5">
+            {/* Una fila por serie: tocar el numero la marca o desmarca, y al lado
+                el peso y las repeticiones que hiciste. */}
+            <div className="mt-3 flex items-center gap-2 pl-11 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
+                <span className="flex-1 max-w-[8.5rem]">{corporal ? t('track.extraWeight') : t('form.weight')}</span>
+                <span className="w-20">{t('track.reps')}</span>
+            </div>
+            <ol className="mt-1 space-y-1.5">
                 {f.series.map((serie, s) => {
                     const referencia = serie.original ?? f.pesoPlan
                     const cambiada = serie.editada && serie.peso !== referencia
+                    const conUnidad = numerico && String(serie.peso ?? '').trim() !== ''
                     return (
-                        <li key={s} className="flex items-center gap-2.5">
+                        <li key={s} className="flex items-center gap-2">
                             <button
                                 type="button"
                                 onClick={() => onChange(cambiarSerie(f, s, 'hecha', !serie.hecha))}
                                 aria-pressed={serie.hecha}
                                 aria-label={etiqueta(s + 1)}
+                                title={etiqueta(s + 1)}
                                 className={`w-9 h-9 shrink-0 rounded-full text-sm font-semibold tabular-nums
                                     flex items-center justify-center border-2 transition
                                     ${serie.hecha
@@ -96,11 +105,7 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                                 {serie.hecha ? <Check size={16} strokeWidth={3} /> : s + 1}
                             </button>
 
-                            <span className={`text-xs w-14 shrink-0 ${serie.hecha ? 'text-ink-muted' : 'text-ink-faint'}`}>
-                                {etiqueta(s + 1)}
-                            </span>
-
-                            <div className="relative flex-1 max-w-[9rem]">
+                            <div className="relative flex-1 max-w-[8.5rem]">
                                 {/* text + inputMode: la coma del teclado argentino y
                                     tambien "corporal" si el ejercicio no lleva peso. */}
                                 <input
@@ -109,19 +114,35 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                                     value={serie.peso}
                                     onChange={(e) => onChange(cambiarSerie(f, s, 'peso', e.target.value))}
                                     disabled={!serie.hecha}
+                                    placeholder={corporal ? t('track.bodyweight') : ''}
                                     aria-label={`${etiqueta(s + 1)} · ${t('form.weight')}`}
-                                    className={`w-full pl-3 ${numerico ? 'pr-9' : 'pr-3'} py-1.5 rounded-lg
-                                        bg-raised border text-ink tabular-nums transition
+                                    className={`w-full pl-3 ${conUnidad ? 'pr-9' : 'pr-3'} py-1.5 rounded-lg
+                                        bg-raised border text-ink tabular-nums transition placeholder:text-ink-faint
                                         focus:outline-none focus:ring-2 focus:ring-accent
                                         disabled:opacity-40
                                         ${cambiada ? 'border-accent' : 'border-line'}`}
                                 />
-                                {numerico && (
+                                {conUnidad && (
                                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint pointer-events-none">
                                         {u}
                                     </span>
                                 )}
                             </div>
+
+                            {/* Repeticiones de esta serie. Vacio = las planeadas,
+                                que se ven de fondo como guia. */}
+                            <input
+                                type="text"
+                                inputMode="numeric"
+                                value={serie.reps ?? ''}
+                                onChange={(e) => onChange(cambiarSerie(f, s, 'reps', e.target.value.slice(0, 20)))}
+                                disabled={!serie.hecha}
+                                placeholder={f.repetitions || '—'}
+                                aria-label={`${etiqueta(s + 1)} · ${t('track.reps')}`}
+                                className={`w-20 shrink-0 px-3 py-1.5 rounded-lg bg-raised border text-ink tabular-nums transition
+                                    placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent disabled:opacity-40
+                                    ${serie.repsEditada && serie.reps ? 'border-accent' : 'border-line'}`}
+                            />
                         </li>
                     )
                 })}

@@ -30,7 +30,10 @@ export const LanguageProvider = ({ children }) => {
       para que el olvido se vea en pantalla en vez de romper el render.
     */
     const t = (key, vars) => {
-        const texto = translations[lang]?.[key] ?? translations.en?.[key] ?? key
+        // Singular: con n = 1 se usa "clave_one" si existe ("1 ejercicio").
+        const clave = vars?.n === 1 && (translations[lang]?.[`${key}_one`] ?? translations.en?.[`${key}_one`])
+            ? `${key}_one` : key
+        const texto = translations[lang]?.[clave] ?? translations.en?.[clave] ?? key
         if (!vars) return texto
         return Object.entries(vars).reduce(
             (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),

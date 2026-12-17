@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Pencil } from 'lucide-react'
 import { ExerciseFrame } from './ExerciseFrame'
-import { formatWeight, formatSets } from '../services/format'
+import { formatWeight } from '../services/format'
+import { resumenSeries, seriesHechas } from './workout/setsModel'
 import { SinIlustracion } from './ExerciseArt'
 import { useLang } from '../context/language'
 import { LastTime } from './LastTime'
@@ -122,9 +123,10 @@ export const ExerciseFocus = ({
                     [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
                 {exercises.map((e, index) => {
-                    const total = parseInt(e.series) || 0
-                    const done = count[index] || 0
                     const isDone = completed[index]
+                    // Registrado con el tilde: los puntos muestran lo anotado.
+                    const done = isDone && registros[index] ? seriesHechas(registros[index]) : (count[index] || 0)
+                    const total = Math.max(parseInt(e.series) || 0, done)
 
                     return (
                         <section
@@ -159,14 +161,14 @@ export const ExerciseFocus = ({
                                         {e.name}
                                     </h2>
                                     <p className="text-sm text-ink-muted mt-1 tabular-nums">
-                                        {formatWeight(e.weight, e.unit)} · {e.series} × {e.repetitions}
+                                        {formatWeight(e.weight, e.unit) && `${formatWeight(e.weight, e.unit)} · `}{e.series} × {e.repetitions}
                                     </p>
                                     <div className="flex justify-center mt-2">
                                         {registros[index] ? (
                                             <button type="button" onClick={() => onToggleComplete(index)}
                                                 className="flex items-center gap-1.5 text-sm font-semibold text-success hover:underline tabular-nums">
                                                 <Check size={16} />
-                                                {formatSets(registros[index].series.filter(x => x.hecha).map(x => x.peso), registros[index].unidad)}
+                                                {resumenSeries(registros[index]) || t('track.setsDoneN', { n: seriesHechas(registros[index]) })}
                                                 <Pencil size={14} className="text-ink-faint" />
                                             </button>
                                         ) : (

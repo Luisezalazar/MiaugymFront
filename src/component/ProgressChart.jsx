@@ -16,7 +16,12 @@ const ALTO = 120
 const ANCHO = 320
 const MARGEN = { top: 12, right: 10, bottom: 22, left: 34 }
 
-export const ProgressChart = ({ datos }) => {
+/*
+  Tambien dibuja el peso corporal (pantalla Peso): ahi llega `meta`, que se
+  marca con una linea, y la diferencia es buena si te acerca a la meta (bajar
+  no siempre es malo, ni subir siempre bueno).
+*/
+export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
     const { t, lang } = useLang()
 
     /*
@@ -41,10 +46,11 @@ export const ProgressChart = ({ datos }) => {
     }, [datos, u])
 
     if (puntos.length < 2) {
-        return <p className="text-sm text-ink-faint">{t('track.progressionEmpty')}</p>
+        return <p className="text-sm text-ink-faint">{vacio ?? t('track.progressionEmpty')}</p>
     }
 
-    const pesos = puntos.map(p => p.peso)
+    const conMeta = Number.isFinite(meta) && meta > 0
+    const pesos = [...puntos.map(p => p.peso), ...(conMeta ? [meta] : [])]
     const min = Math.min(...pesos)
     const max = Math.max(...pesos)
     // Un margen del 10% evita que la línea quede pegada a los bordes, y el
@@ -65,6 +71,9 @@ export const ProgressChart = ({ datos }) => {
     const ultimo = puntos[puntos.length - 1]
     const primero = puntos[0]
     const diferencia = ultimo.peso - primero.peso
+    const mejora = conMeta
+        ? Math.abs(ultimo.peso - meta) < Math.abs(primero.peso - meta)
+        : diferencia > 0
 
     const fechaCorta = (iso) =>
         new Date(`${iso}T12:00:00`).toLocaleDateString(
@@ -96,6 +105,19 @@ export const ProgressChart = ({ datos }) => {
                     </g>
                 ))}
 
+                {conMeta && (
+                    <g>
+                        <line
+                            x1={MARGEN.left} x2={ANCHO - MARGEN.right}
+                            y1={y(meta)} y2={y(meta)}
+                            stroke="var(--color-success)" strokeWidth="1.5" strokeDasharray="6 4"
+                        />
+                        <text x={ANCHO - MARGEN.right} y={y(meta) - 4} textAnchor="end" fontSize="9" fill="var(--color-success)">
+                            {t('goal.target')} {meta}
+                        </text>
+                    </g>
+                )}
+
                 <path d={area} fill="var(--color-accent)" opacity="0.12" />
                 <path d={linea} fill="none" stroke="var(--color-accent)" strokeWidth="2"
                     strokeLinejoin="round" strokeLinecap="round" />
@@ -126,7 +148,7 @@ export const ProgressChart = ({ datos }) => {
                     {primero.peso} {u} → <span className="font-semibold text-ink">{ultimo.peso} {u}</span>
                 </span>
                 {diferencia !== 0 && (
-                    <span className={`font-medium tabular-nums ${diferencia > 0 ? 'text-success' : 'text-warning'}`}>
+                    <span className={`font-medium tabular-nums ${mejora ? 'text-success' : 'text-warning'}`}>
                         {diferencia > 0 ? '+' : ''}{Math.round(diferencia * 10) / 10} {u}
                     </span>
                 )}
