@@ -52,6 +52,10 @@ export const encolar = (payload) => {
  * Se procesa en orden y se corta al primer fallo de red: si no hay conexión,
  * seguir intentando con el resto solo gasta batería. Un rechazo del servidor
  * (4xx) sí descarta el item, porque reintentarlo va a fallar siempre igual.
+ *
+ * Excepto 401/403: eso es la sesión vencida, no un dato malo. Antes caía en
+ * el "4xx se descarta" y el entrenamiento guardado sin señal se perdía si el
+ * token había vencido mientras tanto. Ahora queda en la cola hasta que entres.
  */
 export const vaciar = async ({ baseUrl, token }) => {
     if (!token) return { subidos: 0, pendientes: pendientes() }
@@ -71,6 +75,10 @@ export const vaciar = async ({ baseUrl, token }) => {
         } catch {
             // Sigue sin haber red: se deja la cola intacta para el próximo intento.
             break
+        }
+
+        if (respuesta.status === 401 || respuesta.status === 403) {
+            return { subidos, pendientes: items.length, sesionVencida: true }
         }
 
         if (respuesta.ok || (respuesta.status >= 400 && respuesta.status < 500)) {

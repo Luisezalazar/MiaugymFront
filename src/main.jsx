@@ -2,7 +2,6 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
-import { AuthProvider } from './context/AuthContext'
 import { registerSW } from 'virtual:pwa-register'
 import { ThemeProvider } from './context/ThemeContext'
 import { LanguageProvider } from './context/LanguageContext'
@@ -16,16 +15,17 @@ registerSW({
   }
 })
 
+// El AuthProvider vive en App.jsx (adentro del idioma, para poder traducir
+// el aviso de sesion vencida). Antes habia dos anidados y cada uno verificaba
+// el token por su cuenta.
 createRoot(document.getElementById('root')).render(
   <BrowserRouter>
     <StrictMode>
-      <AuthProvider>
         <ThemeProvider>
           <LanguageProvider>
             <App />
           </LanguageProvider>
         </ThemeProvider>
-      </AuthProvider>
     </StrictMode>
   </BrowserRouter>
 )

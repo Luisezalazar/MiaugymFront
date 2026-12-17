@@ -57,7 +57,7 @@ const filaDesdeRegistro = (l) => {
 }
 
 export const EditWorkout = ({ sesion, onClose }) => {
-    const { getToken } = useAuth()
+    const { getToken, authFetch } = useAuth()
     const { t } = useLang()
 
     const [fecha, setFecha] = useState('')
@@ -101,7 +101,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
         setGuardando(true)
         setError('')
         try {
-            const res = await fetch(`${BASE_URL}/session/updateSession/${sesion.id}`, {
+            const res = await authFetch(`${BASE_URL}/session/updateSession/${sesion.id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -143,7 +143,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
         setGuardando(true)
         setError('')
         try {
-            const res = await fetch(`${BASE_URL}/session/deleteSession/${sesion.id}`, {
+            const res = await authFetch(`${BASE_URL}/session/deleteSession/${sesion.id}`, {
                 method: 'DELETE',
                 headers: { Authorization: `Bearer ${token}` },
             })

@@ -18,7 +18,7 @@ import { aRegistro, seriesHechas, resumenSeries } from './workout/setsModel'
   del plan ensuciaba el historial.
 */
 export const FinishWorkout = ({ open, onClose, routine, exercises, registros, onRegistrar, startedAt, notasIniciales = '', onNotas }) => {
-    const { getToken } = useAuth()
+    const { getToken, authFetch } = useAuth()
     const { t } = useLang()
 
     const [notas, setNotas] = useState('')
@@ -63,7 +63,9 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
         }
 
         try {
-            const res = await fetch(`${BASE_URL}/session/finishSession`, {
+            // Si la sesion vencio, authFetch pide entrar de nuevo ahi mismo y
+            // reintenta: lo anotado sigue en pantalla.
+            const res = await authFetch(`${BASE_URL}/session/finishSession`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -74,7 +76,9 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
 
             if (!res.ok) {
                 const body = await res.json().catch(() => ({}))
-                setError(body.error || t('track.saveFailed'))
+                setError(res.status === 401 || res.status === 403
+                    ? t('auth.relogin.needed')
+                    : (body.error || t('track.saveFailed')))
                 return
             }
 

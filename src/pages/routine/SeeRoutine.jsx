@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom'
 import { LogExercise } from '../../component/workout/LogExercise'
 import { filaDesdePlan, seriesHechas, resumenSeries } from '../../component/workout/setsModel'
 import { sugerirPeso } from '../../component/workout/progresion'
+import { avisarFinDeDescanso, pedirPermisoNotificaciones } from '../../services/avisoDescanso'
 import { SinIlustracion } from '../../component/ExerciseArt'
 import { ExercisePicker } from '../../component/ExercisePicker'
 import { leerBorrador, guardarBorrador, borrarBorrador, firmaDe } from '../../services/workoutDraft'
@@ -30,29 +31,6 @@ const leerDescanso = (routine) => {
     return Number(routine?.duration) || 0
 }
 const mmss = (seg) => `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(seg % 60).padStart(2, '0')}`
-
-/*
-  Aviso de fin de descanso. Vibra donde se puede (Android); el iPhone no deja
-  vibrar desde una web, asi que ahi suena un pitido corto.
-*/
-const avisarFinDeDescanso = (audio) => {
-    if ('vibrate' in navigator) {
-        navigator.vibrate([300, 100, 300])
-        return
-    }
-    try {
-        const ctx = audio.current
-        if (!ctx) return
-        const osc = ctx.createOscillator()
-        const gain = ctx.createGain()
-        osc.frequency.value = 880
-        gain.gain.setValueAtTime(0.2, ctx.currentTime)
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6)
-        osc.connect(gain).connect(ctx.destination)
-        osc.start()
-        osc.stop(ctx.currentTime + 0.6)
-    } catch { /* sin audio: no pasa nada */ }
-}
 
 export const SeeRoutine = () => {
 
@@ -100,7 +78,13 @@ export const SeeRoutine = () => {
     const finRef = useRef(null)
     const audioRef = useRef(null)
 
+    // "¡A la próxima serie!" en pantalla cuando termina el descanso.
+    const [descansoListo, setDescansoListo] = useState(false)
+
     const elegirDescanso = (seg) => {
+        // El permiso para avisar con la pantalla apagada solo se puede pedir
+        // despues de un toque: este es el momento natural.
+        if (seg > 0) pedirPermisoNotificaciones()
         localStorage.setItem(claveDescanso(routine.id), String(seg))
         setDescansoState(seg)
         setIsRunning(false)
@@ -120,7 +104,7 @@ export const SeeRoutine = () => {
     const [view, setView] = useState(() => localStorage.getItem('routineView') || 'list')
     const changeView = (v) => { setView(v); localStorage.setItem('routineView', v) }
 
-    const { getToken } = useAuth()
+    const { getToken, authFetch } = useAuth()
     // Ultimo registro de cada ejercicio, para saber con cuanto venias.
     const [ultimos, setUltimos] = useState({})
     const [finishOpen, setFinishOpen] = useState(false)
@@ -140,7 +124,7 @@ export const SeeRoutine = () => {
         if (!token || !e?.id) return
         setSubiendo(index)
         try {
-            const r = await fetch(`${BASE_URL}/routineExercise/updateWeight/${e.id}`, {
+            const r = await authFetch(`${BASE_URL}/routineExercise/updateWeight/${e.id}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ weight: peso }),
@@ -225,7 +209,7 @@ export const SeeRoutine = () => {
         const token = getToken()
         if (!token || !e?.id) return
         try {
-            const r = await fetch(`${BASE_URL}/routineExercise/linkExercise/${e.id}`, {
+            const r = await authFetch(`${BASE_URL}/routineExercise/linkExercise/${e.id}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                 body: JSON.stringify({ exerciseId: ex.id }),
@@ -256,6 +240,7 @@ export const SeeRoutine = () => {
         }
         setTimeLeft(descanso)
         finRef.current = Date.now() + descanso * 1000
+        setDescansoListo(false)
         setIsRunning(true)
     }
 
@@ -284,18 +269,25 @@ export const SeeRoutine = () => {
                 clearInterval(timeRef.current)
                 timeRef.current = null
                 setIsRunning(false)
-                avisarFinDeDescanso(audioRef)
+                setDescansoListo(true)
+                avisarFinDeDescanso({ audio: audioRef, titulo: t('train.restDoneTitle'), texto: t('train.restDoneText') })
             }
         }
         tick()
         timeRef.current = setInterval(tick, 250)
+        // Ademas un timeout justo al final: con la app de fondo el navegador
+        // frena el intervalo, pero un aviso unico llega a horario.
+        const alFinal = setTimeout(tick, Math.max(0, finRef.current - Date.now()) + 50)
 
         return () => {
+            clearTimeout(alFinal)
             if (timeRef.current) {
                 clearInterval(timeRef.current)
                 timeRef.current = null
             }
         }
+        // t solo arma el texto del aviso; el efecto depende del cronometro.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isRunning])
 
     /*
@@ -426,7 +418,15 @@ export const SeeRoutine = () => {
             {/* Descanso. Con un tiempo elegido queda pegado arriba, legible a un
                 brazo de distancia, y arranca solo al sumar una serie. Sin
                 tiempo es una fila chica: no vibra ni molesta. */}
-            <div className={`${descanso ? 'sticky top-16 z-30 p-4' : 'px-4 py-3'} mb-5 bg-raised border border-line rounded-xl`}>
+            <div className={`${descanso ? 'sticky top-16 z-30 p-4' : 'px-4 py-3'} mb-5 bg-raised border rounded-xl transition
+                ${descansoListo ? 'border-success' : 'border-line'}`}>
+                {/* Fin del descanso: se ve aunque no mires el reloj. */}
+                {descansoListo && !isRunning && (
+                    <button type="button" onClick={() => setDescansoListo(false)} role="status"
+                        className="w-full mb-3 px-3 py-2 rounded-lg bg-success-soft text-success font-semibold text-sm text-left">
+                        {t('train.restDoneTitle')} {t('train.restDoneText')}
+                    </button>
+                )}
                 {descanso > 0 && (
                     <div className="flex items-center justify-between gap-4 mb-3">
                         <div>
@@ -441,7 +441,7 @@ export const SeeRoutine = () => {
                         </div>
                         <div className="flex items-center gap-2">
                             <button
-                                onClick={() => { setIsRunning(false); setTimeLeft(descanso) }}
+                                onClick={() => { setIsRunning(false); setTimeLeft(descanso); setDescansoListo(false) }}
                                 aria-label={t('train.resetTimer')}
                                 className='p-2.5 rounded-lg border border-line text-ink-muted
                                   hover:text-ink hover:bg-sunken transition'>

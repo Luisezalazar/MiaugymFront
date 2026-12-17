@@ -13,7 +13,7 @@ import { pendientes, vaciar } from '../services/outbox'
   exactamente la duda que la cola tiene que despejar.
 */
 export const OfflineBadge = () => {
-    const { getToken } = useAuth()
+    const { getToken, pedirReingreso } = useAuth()
     const { t } = useLang()
     const [cantidad, setCantidad] = useState(() => pendientes())
     const [subiendo, setSubiendo] = useState(false)
@@ -26,7 +26,11 @@ export const OfflineBadge = () => {
             const token = getToken()
             if (!token) return
             if (vivo) setSubiendo(true)
-            const r = await vaciar({ baseUrl: BASE_URL, token })
+            let r = await vaciar({ baseUrl: BASE_URL, token })
+            // Sesion vencida: se pide entrar y se reintenta. La cola no se toca.
+            if (r.sesionVencida && vivo && await pedirReingreso()) {
+                r = await vaciar({ baseUrl: BASE_URL, token: getToken() })
+            }
             if (vivo) { setCantidad(r.pendientes); setSubiendo(false) }
         }
 
@@ -35,7 +39,9 @@ export const OfflineBadge = () => {
         intentar()
         window.addEventListener('online', intentar)
         return () => { vivo = false; window.removeEventListener('online', intentar) }
-    }, [getToken])
+    // Solo al montar y al volver la red (getToken cambia en cada render).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
 
     if (cantidad === 0) return null
 

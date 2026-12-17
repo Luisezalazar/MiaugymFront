@@ -10,6 +10,8 @@ export default defineConfig({
     includeAssets: ['apple-touch-icon.png'],
     manifest: '/manifest.json',
     workbox: {
+      // Tocar la notificacion de fin de descanso vuelve a la app.
+      importScripts: ['notificaciones-sw.js'],
       /*
         Lecturas de la API en cache: con el telefono sin senal la rutina
         sigue abriendose con lo ultimo que se vio, en vez de una pantalla
