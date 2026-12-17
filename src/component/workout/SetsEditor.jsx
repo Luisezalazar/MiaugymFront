@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Check, Plus } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { ExerciseFrame } from '../ExerciseFrame'
@@ -38,7 +38,7 @@ const SelectorUnidad = ({ valor, onCambiar, etiqueta }) => (
     </div>
 )
 
-export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncabezado = false, accion = null }) => {
+export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncabezado = false, accion = null, serieActual = null }) => {
     const { t } = useLang()
     const hechas = f.series.filter(s => s.hecha).length
     const numerico = esNumerico(f.pesoPlan)
@@ -46,6 +46,21 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
     const corporal = sinPeso(f)
     const u = unidad(f.unidad)
     const etiqueta = (n) => t('track.setN').replace('{n}', n)
+
+    /*
+      Abierto con "+ Serie": el cursor va directo al peso de esa serie (a las
+      reps si es con el propio cuerpo), con el valor seleccionado para
+      escribir encima. Solo al abrir: despues manda lo que tocas.
+    */
+    const pesoRef = useRef(null)
+    const repsRef = useRef(null)
+    useEffect(() => {
+        if (serieActual === null) return
+        const campo = sinPeso(f) ? repsRef.current : pesoRef.current
+        campo?.focus()
+        campo?.select()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [serieActual])
 
     return (
         <div className={`p-3 rounded-xl border bg-sunken ${resaltado ? 'border-success' : 'border-line'}`}>
@@ -89,7 +104,7 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                     const cambiada = serie.editada && serie.peso !== referencia
                     const conUnidad = numerico && String(serie.peso ?? '').trim() !== ''
                     return (
-                        <li key={s} className="flex items-center gap-2">
+                        <li key={s} className={`flex items-center gap-2 ${s === serieActual ? 'rounded-lg ring-1 ring-accent/60 bg-accent-soft/40 -mx-1.5 px-1.5 py-1' : ''}`}>
                             <button
                                 type="button"
                                 onClick={() => onChange(cambiarSerie(f, s, 'hecha', !serie.hecha))}
@@ -109,6 +124,7 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                                 {/* text + inputMode: la coma del teclado argentino y
                                     tambien "corporal" si el ejercicio no lleva peso. */}
                                 <input
+                                    ref={s === serieActual ? pesoRef : undefined}
                                     type="text"
                                     inputMode={numerico ? 'decimal' : 'text'}
                                     value={serie.peso}
@@ -132,6 +148,7 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                             {/* Repeticiones de esta serie. Vacio = las planeadas,
                                 que se ven de fondo como guia. */}
                             <input
+                                ref={s === serieActual ? repsRef : undefined}
                                 type="text"
                                 inputMode="numeric"
                                 value={serie.reps ?? ''}

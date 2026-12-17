@@ -11,7 +11,7 @@ import { useAuth } from '../../context/auth'
 import { BASE_URL } from '../../services/apiConfig'
 import { useNavigate } from 'react-router-dom'
 import { LogExercise } from '../../component/workout/LogExercise'
-import { filaDesdePlan, seriesHechas, resumenSeries } from '../../component/workout/setsModel'
+import { filaDesdePlan, seriesHechas, resumenSeries, marcarSerie } from '../../component/workout/setsModel'
 import { sugerirPeso } from '../../component/workout/progresion'
 import { avisarFinDeDescanso, pedirPermisoNotificaciones } from '../../services/avisoDescanso'
 import { SinIlustracion } from '../../component/ExerciseArt'
@@ -57,6 +57,8 @@ export const SeeRoutine = () => {
 
     // Ejercicios registrados: indice -> fila con el peso de cada serie.
     const [registros, setRegistros] = useState(() => borrador?.registros || {})
+    // Series anotadas con "+ Serie" de un ejercicio que todavia no terminaste.
+    const [parciales, setParciales] = useState(() => borrador?.parciales || {})
     const [notas, setNotas] = useState(() => borrador?.notas || '')
 
     // Un ejercicio esta hecho cuando lo registraste, no antes.
@@ -67,6 +69,9 @@ export const SeeRoutine = () => {
     // Panel de registro abierto: indice del ejercicio y la fila en edicion.
     const [registrando, setRegistrando] = useState(null)
     const [filaEnEdicion, setFilaEnEdicion] = useState(null)
+    // Numero de serie (desde 1) cuando el panel se abrio con "+ Serie";
+    // null cuando se abrio con el tilde para registrar el ejercicio entero.
+    const [serieActual, setSerieActual] = useState(null)
 
     const [descanso, setDescansoState] = useState(() => leerDescanso(routine))
     const [timeLeft, setTimeLeft] = useState(() => leerDescanso(routine))
@@ -142,42 +147,68 @@ export const SeeRoutine = () => {
     /* Abre el panel para registrar (o corregir) un ejercicio. */
     const abrirRegistro = (index, contador = count[index] || 0) => {
         const e = exercises[index]
-        const fila = registros[index] || filaDesdePlan(e, contador, ultimos[e.name])
+        const fila = registros[index] || parciales[index] || filaDesdePlan(e, contador, ultimos[e.name])
         setRegistrando(index)
+        setSerieActual(null)
         setFilaEnEdicion(fila)
     }
 
-    const cerrarRegistro = useCallback(() => {
+    const cerrarPanel = useCallback(() => {
         setRegistrando(null)
         setFilaEnEdicion(null)
+        setSerieActual(null)
     }, [])
 
     const guardarRegistro = () => {
         setRegistros(prev => ({ ...prev, [registrando]: filaEnEdicion }))
-        cerrarRegistro()
+        setParciales(prev => { const { [registrando]: _x, ...resto } = prev; return resto })
+        cerrarPanel()
     }
+
+    // Guardar solo la serie recien hecha: el ejercicio sigue abierto.
+    const guardarSerie = () => {
+        setParciales(prev => ({ ...prev, [registrando]: filaEnEdicion }))
+        cerrarPanel()
+    }
+
+    /*
+      Cerrar el panel de una serie (tocando afuera o la X) la deja anotada
+      igual, con lo que se ve: la serie ya la hiciste.
+    */
+    const cerrarRegistro = useCallback(() => {
+        if (serieActual !== null && registrando !== null && filaEnEdicion) {
+            setParciales(prev => ({ ...prev, [registrando]: filaEnEdicion }))
+        }
+        cerrarPanel()
+    }, [serieActual, registrando, filaEnEdicion, cerrarPanel])
 
     const quitarRegistro = () => {
         setRegistros(prev => {
             const { [registrando]: _quitado, ...resto } = prev
             return resto
         })
-        cerrarRegistro()
+        cerrarPanel()
     }
 
+    /*
+      "+ Serie": cuenta la serie y abre el panel para anotar con que peso y
+      cuantas repeticiones la hiciste. Con la ultima planeada, el boton
+      principal registra el ejercicio entero.
+    */
     const increment = (index) => {
-        const maxSeries = parseInt(exercises[index].series);
-        const newValue = (count[index] || 0) + 1;
+        if (registros[index]) { abrirRegistro(index); return }
+        const e = exercises[index]
+        const n = (count[index] || 0) + 1
+        setCount(prev => ({ ...prev, [index]: n }))
 
-        let updatedValue = newValue;
-        if (newValue > maxSeries) updatedValue = 0;
-
-        setCount(prev => ({ ...prev, [index]: updatedValue }));
-
-        // Ultima serie hecha: es el momento de anotar con cuanto la hiciste.
-        if (updatedValue === maxSeries && !registros[index]) {
-            abrirRegistro(index, updatedValue)
-        }
+        // Primera serie: del plan con solo esa marcada. Siguientes: sobre lo
+        // que ya anotaste, marcando la nueva.
+        const fila = parciales[index]
+            ? marcarSerie(parciales[index], n)
+            : filaDesdePlan(e, n, ultimos[e.name])
+        setRegistrando(index)
+        setSerieActual(n)
+        setFilaEnEdicion(fila)
     };
 
     const handleComplete = (index) => abrirRegistro(index)
@@ -186,6 +217,7 @@ export const SeeRoutine = () => {
     const descartarBorrador = () => {
         borrarBorrador(routine.id)
         setRegistros({})
+        setParciales({})
         setNotas('')
         setCount(exercises.reduce((acc, _, i) => { acc[i] = 0; return acc }, {}))
         setStartedAt(new Date().toISOString())
@@ -197,8 +229,8 @@ export const SeeRoutine = () => {
         if (!routine) return
         const hayAlgo = Object.keys(registros).length > 0 || notas || Object.values(count).some(Boolean)
         if (!hayAlgo) return
-        guardarBorrador(routine.id, { firma, startedAt, registros, count, notas })
-    }, [routine, firma, startedAt, registros, count, notas])
+        guardarBorrador(routine.id, { firma, startedAt, registros, parciales, count, notas })
+    }, [routine, firma, startedAt, registros, parciales, count, notas])
 
     /* ---------- Vincular con el catalogo ---------- */
     const [vinculando, setVinculando] = useState(null)
@@ -720,6 +752,9 @@ export const SeeRoutine = () => {
             <LogExercise
                 fila={filaEnEdicion}
                 registrado={registrando !== null && Boolean(registros[registrando])}
+                serie={serieActual}
+                ultimaPlaneada={serieActual !== null && serieActual >= (parseInt(exercises[registrando]?.series) || 0)}
+                onGuardarSerie={guardarSerie}
                 ultimo={registrando !== null ? ultimos[exercises[registrando]?.name] : null}
                 descanso={isRunning ? reloj : null}
                 onChange={setFilaEnEdicion}

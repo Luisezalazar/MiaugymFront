@@ -17,7 +17,15 @@ import { seriesHechas } from './setsModel'
   Se muestra el descanso en curso: este panel tapa el cronometro y es justo
   el momento en que lo estas mirando.
 */
-export const LogExercise = ({ fila, registrado, ultimo, descanso, onChange, onGuardar, onQuitar, onCerrar }) => {
+/*
+  Con "+ Serie" (serie = numero de la serie recien hecha) el panel es para
+  anotar esa serie: el cursor va a su peso y el boton guarda solo la serie.
+  En la ultima planeada, el boton registra el ejercicio entero.
+*/
+export const LogExercise = ({
+    fila, registrado, ultimo, descanso, serie = null, ultimaPlaneada = false,
+    onChange, onGuardar, onGuardarSerie, onQuitar, onCerrar,
+}) => {
     const { t } = useLang()
 
     useEffect(() => {
@@ -50,7 +58,9 @@ export const LogExercise = ({ fila, registrado, ultimo, descanso, onChange, onGu
                     <ExerciseFrame slug={fila.slug} size={48} tone="accent" />
                     <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
-                            {t('track.logTitle')}
+                            {serie !== null
+                                ? t('track.setOf', { n: serie, total: fila.plannedSets })
+                                : t('track.logTitle')}
                         </div>
                         <h2 className="text-lg font-semibold text-ink leading-tight truncate">{fila.name}</h2>
                         <div className="text-xs text-ink-muted mt-0.5 tabular-nums">
@@ -80,12 +90,15 @@ export const LogExercise = ({ fila, registrado, ultimo, descanso, onChange, onGu
                 )}
 
                 <div className="flex-1 overflow-y-auto px-5 pb-4">
-                    <p className="text-sm text-ink-muted mb-3">{t('track.setsHint')}</p>
-                    <EjercicioSeries fila={fila} onChange={onChange} sinEncabezado />
+                    <p className="text-sm text-ink-muted mb-3">
+                        {serie !== null ? t('track.setHint', { n: serie }) : t('track.setsHint')}
+                    </p>
+                    <EjercicioSeries fila={fila} onChange={onChange} sinEncabezado
+                        serieActual={serie !== null ? serie - 1 : null} />
                 </div>
 
                 <div className="px-5 py-4 border-t border-line flex items-center gap-3">
-                    {registrado && (
+                    {registrado && serie === null && (
                         <button
                             type="button"
                             onClick={onQuitar}
@@ -97,14 +110,27 @@ export const LogExercise = ({ fila, registrado, ultimo, descanso, onChange, onGu
                             <Trash2 size={18} />
                         </button>
                     )}
+                    {/* Serie a mitad del ejercicio: se puede terminar antes de lo planeado. */}
+                    {serie !== null && !ultimaPlaneada && (
+                        <button
+                            type="button"
+                            onClick={onGuardar}
+                            className="px-3 py-3 rounded-xl border border-line text-sm font-medium text-ink-muted
+                                hover:text-ink hover:bg-sunken transition"
+                        >
+                            {t('track.finishExercise')}
+                        </button>
+                    )}
                     <button
                         type="button"
-                        onClick={onGuardar}
+                        onClick={serie !== null && !ultimaPlaneada ? onGuardarSerie : onGuardar}
                         className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl
                             font-semibold bg-accent text-on-accent hover:bg-accent-hover transition"
                     >
                         <Check size={18} />
-                        {t('track.logSave', { n: hechas })}
+                        {serie === null
+                            ? t('track.logSave', { n: hechas })
+                            : ultimaPlaneada ? t('track.saveAndFinish') : t('track.saveSet', { n: serie })}
                     </button>
                 </div>
             </div>

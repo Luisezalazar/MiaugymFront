@@ -109,6 +109,16 @@ export const agregarSerie = (fila) => {
     }
 }
 
+/*
+  "+ Serie": la serie n (desde 1) queda marcada como hecha. Si te pasaste de
+  lo planeado, se agrega una serie mas copiando la anterior.
+*/
+export const marcarSerie = (fila, n) => {
+    let f = fila
+    while (f.series.length < n) f = agregarSerie(f)
+    return { ...f, series: f.series.map((s, i) => (i === n - 1 ? { ...s, hecha: true } : s)) }
+}
+
 /* ---------- Armar y guardar ---------- */
 
 /* Plan "10" -> "10" para arrancar; un rango o un texto ("8-10", "al fallo") -> vacio. */
