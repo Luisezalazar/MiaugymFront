@@ -1,4 +1,4 @@
-import { Check, ArrowLeft, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus, TrendingUp, X } from 'lucide-react'
+import { Check, ArrowLeft, Minus, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus, TrendingUp, X } from 'lucide-react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ExerciseFrame } from '../../component/ExerciseFrame'
@@ -11,7 +11,7 @@ import { useAuth } from '../../context/auth'
 import { BASE_URL } from '../../services/apiConfig'
 import { useNavigate } from 'react-router-dom'
 import { LogExercise } from '../../component/workout/LogExercise'
-import { filaDesdePlan, seriesHechas, resumenSeries, marcarSerie } from '../../component/workout/setsModel'
+import { filaDesdePlan, seriesHechas, resumenSeries, marcarSerie, desmarcarUltima } from '../../component/workout/setsModel'
 import { sugerirPeso } from '../../component/workout/progresion'
 import { avisarFinDeDescanso, pedirPermisoNotificaciones } from '../../services/avisoDescanso'
 import { SinIlustracion } from '../../component/ExerciseArt'
@@ -210,6 +210,38 @@ export const SeeRoutine = () => {
         setSerieActual(n)
         setFilaEnEdicion(fila)
     };
+
+    /*
+      "−": resta la ultima serie, por si tocaste "+ Serie" de mas. Si el
+      ejercicio ya estaba registrado, vuelve a quedar en curso con una serie
+      menos: asi se corrige tambien haberlo dado por terminado sin querer.
+    */
+    const decrement = (index) => {
+        const reg = registros[index]
+        const base = reg || parciales[index]
+        const n = reg ? seriesHechas(reg) : (count[index] || 0)
+        if (n <= 0) return
+        const restante = n - 1
+        setCount(prev => ({ ...prev, [index]: restante }))
+        if (reg) setRegistros(prev => { const { [index]: _x, ...resto } = prev; return resto })
+        setParciales(prev => {
+            if (!base || restante === 0) { const { [index]: _x, ...resto } = prev; return resto }
+            return { ...prev, [index]: desmarcarUltima(base) }
+        })
+    }
+
+    /*
+      Desde el panel de una serie recien sumada: no la hiciste. No se anota
+      y se corta el descanso que arranco con ella.
+    */
+    const deshacerSerie = () => {
+        if (registrando === null) return
+        setCount(prev => ({ ...prev, [registrando]: Math.max(0, (prev[registrando] || 0) - 1) }))
+        setIsRunning(false)
+        setTimeLeft(descanso)
+        setDescansoListo(false)
+        cerrarPanel()
+    }
 
     const handleComplete = (index) => abrirRegistro(index)
 
@@ -548,6 +580,7 @@ export const SeeRoutine = () => {
                     count={count}
                     completed={completed}
                     onIncrement={(i) => { increment(i); if (autoRest) startTimer() }}
+                    onDecrement={decrement}
                     onToggleComplete={handleComplete}
                     ultimos={ultimos}
                     registros={registros}
@@ -681,6 +714,19 @@ export const SeeRoutine = () => {
                                         </span>
                                     </div>
 
+                                    <div className='flex items-center gap-2 shrink-0'>
+                                    {done > 0 && (
+                                        <button
+                                            type='button'
+                                            onClick={() => decrement(index)}
+                                            aria-label={t('train.undoSet')}
+                                            title={t('train.undoSet')}
+                                            className='p-2 rounded-lg border border-line text-ink-muted
+                                              hover:text-ink hover:bg-sunken transition'
+                                        >
+                                            <Minus size={18} />
+                                        </button>
+                                    )}
                                     {/* Series completas pero sin registrar: el boton
                                         pasa a ser "Registrar" para no olvidarlo. */}
                                     {done >= total && total > 0 && !isDone ? (
@@ -702,6 +748,7 @@ export const SeeRoutine = () => {
                                             + {t('train.set')}
                                         </button>
                                     )}
+                                    </div>
                                 </div>
                             </li>
                         )
@@ -760,6 +807,7 @@ export const SeeRoutine = () => {
                 onChange={setFilaEnEdicion}
                 onGuardar={guardarRegistro}
                 onQuitar={quitarRegistro}
+                onDeshacerSerie={deshacerSerie}
                 onCerrar={cerrarRegistro}
             />
 

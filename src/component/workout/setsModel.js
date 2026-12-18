@@ -119,6 +119,20 @@ export const marcarSerie = (fila, n) => {
     return { ...f, series: f.series.map((s, i) => (i === n - 1 ? { ...s, hecha: true } : s)) }
 }
 
+/*
+  "−": deshace la ultima serie hecha (se toco "+ Serie" sin querer). Si era
+  una serie de mas, agregada al pasarte del plan, se saca en vez de dejarla
+  vacia.
+*/
+export const desmarcarUltima = (fila) => {
+    const i = fila.series.map(s => s.hecha).lastIndexOf(true)
+    if (i < 0) return fila
+    if (i === fila.series.length - 1 && i >= Math.max(fila.plannedSets, 1)) {
+        return { ...fila, series: fila.series.slice(0, -1) }
+    }
+    return { ...fila, series: fila.series.map((s, k) => (k === i ? { ...s, hecha: false } : s)) }
+}
+
 /* ---------- Armar y guardar ---------- */
 
 /* Plan "10" -> "10" para arrancar; un rango o un texto ("8-10", "al fallo") -> vacio. */

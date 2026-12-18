@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { Check, Timer, Trash2, X } from 'lucide-react'
+import { Check, Timer, Trash2, Undo2, X } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { ExerciseFrame } from '../ExerciseFrame'
 import { LastTime } from '../LastTime'
@@ -24,7 +24,7 @@ import { seriesHechas } from './setsModel'
 */
 export const LogExercise = ({
     fila, registrado, ultimo, descanso, serie = null, ultimaPlaneada = false,
-    onChange, onGuardar, onGuardarSerie, onQuitar, onCerrar,
+    onChange, onGuardar, onGuardarSerie, onQuitar, onDeshacerSerie, onCerrar,
 }) => {
     const { t } = useLang()
 
@@ -37,6 +37,8 @@ export const LogExercise = ({
 
     if (!fila) return null
     const hechas = seriesHechas(fila)
+    // Lo que hace el boton grande, y tambien "Listo" en el teclado del celular.
+    const accionPrincipal = serie !== null && !ultimaPlaneada ? onGuardarSerie : onGuardar
 
     return (
         <div
@@ -94,7 +96,8 @@ export const LogExercise = ({
                         {serie !== null ? t('track.setHint', { n: serie }) : t('track.setsHint')}
                     </p>
                     <EjercicioSeries fila={fila} onChange={onChange} sinEncabezado
-                        serieActual={serie !== null ? serie - 1 : null} />
+                        serieActual={serie !== null ? serie - 1 : null}
+                        onEnviar={accionPrincipal} />
                 </div>
 
                 <div className="px-5 py-4 border-t border-line flex items-center gap-3">
@@ -110,6 +113,19 @@ export const LogExercise = ({
                             <Trash2 size={18} />
                         </button>
                     )}
+                    {/* Serie sumada sin querer: no se anota. */}
+                    {serie !== null && onDeshacerSerie && (
+                        <button
+                            type="button"
+                            onClick={onDeshacerSerie}
+                            aria-label={t('train.undoSet')}
+                            title={t('train.undoSet')}
+                            className="p-3 rounded-xl border border-line text-ink-faint
+                                hover:text-danger hover:border-danger hover:bg-danger-soft transition"
+                        >
+                            <Undo2 size={18} />
+                        </button>
+                    )}
                     {/* Serie a mitad del ejercicio: se puede terminar antes de lo planeado. */}
                     {serie !== null && !ultimaPlaneada && (
                         <button
@@ -123,7 +139,7 @@ export const LogExercise = ({
                     )}
                     <button
                         type="button"
-                        onClick={serie !== null && !ultimaPlaneada ? onGuardarSerie : onGuardar}
+                        onClick={accionPrincipal}
                         className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl
                             font-semibold bg-accent text-on-accent hover:bg-accent-hover transition"
                     >

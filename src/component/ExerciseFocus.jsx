@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Pencil } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Minus, Pencil } from 'lucide-react'
 import { ExerciseFrame } from './ExerciseFrame'
 import { formatWeight } from '../services/format'
 import { resumenSeries, seriesHechas } from './workout/setsModel'
@@ -40,6 +40,7 @@ export const ExerciseFocus = ({
     count,
     completed,
     onIncrement,
+    onDecrement,
     onToggleComplete,
     ultimos = {},
     registros = {},
@@ -191,6 +192,18 @@ export const ExerciseFocus = ({
 
                                 {/* Acciones: el boton principal ocupa el ancho, para el pulgar */}
                                 <div className="flex items-center gap-2 w-full max-w-xs">
+                                    {onDecrement && done > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => onDecrement(index)}
+                                            aria-label={t('train.undoSet')}
+                                            title={t('train.undoSet')}
+                                            className="p-3.5 rounded-xl border border-line text-ink-muted
+                                                hover:text-ink hover:bg-sunken transition shrink-0"
+                                        >
+                                            <Minus size={22} />
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => onIncrement(index)}

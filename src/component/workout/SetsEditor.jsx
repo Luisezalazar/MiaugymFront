@@ -38,7 +38,7 @@ const SelectorUnidad = ({ valor, onCambiar, etiqueta }) => (
     </div>
 )
 
-export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncabezado = false, accion = null, serieActual = null }) => {
+export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncabezado = false, accion = null, serieActual = null, onEnviar = null }) => {
     const { t } = useLang()
     const hechas = f.series.filter(s => s.hecha).length
     const numerico = esNumerico(f.pesoPlan)
@@ -61,6 +61,38 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
         campo?.select()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [serieActual])
+
+    /*
+      Teclado del celular. Con onEnviar (panel de registro), el boton del
+      teclado sigue el orden peso -> reps -> guardar: en las reps de la
+      ultima serie dice "Listo" y guarda, sin tener que cerrar el teclado
+      para llegar al boton. Registrando el ejercicio entero, las reps de una
+      serie llevan al peso de la proxima.
+    */
+    const listaRef = useRef(null)
+    const enfocar = (s, campo) => {
+        const el = listaRef.current?.querySelector(`[data-serie="${s}"][data-campo="${campo}"]`)
+        el?.focus()
+        el?.select()
+    }
+    const proximaHecha = (s) => (serieActual !== null ? -1 : f.series.findIndex((x, k) => k > s && x.hecha))
+    const esEnter = (e) => e.key === 'Enter' && !e.nativeEvent.isComposing
+    const alEnterPeso = (e, s) => {
+        if (!esEnter(e)) return
+        e.preventDefault()
+        enfocar(s, 'reps')
+    }
+    const alEnterReps = (e, s) => {
+        if (!esEnter(e)) return
+        e.preventDefault()
+        const sig = proximaHecha(s)
+        if (sig >= 0) {
+            enfocar(sig, corporal ? 'reps' : 'peso')
+            return
+        }
+        e.currentTarget.blur()
+        onEnviar()
+    }
 
     return (
         <div className={`p-3 rounded-xl border bg-sunken ${resaltado ? 'border-success' : 'border-line'}`}>
@@ -98,7 +130,7 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                 <span className="flex-1 max-w-[8.5rem]">{corporal ? t('track.extraWeight') : t('form.weight')}</span>
                 <span className="w-20">{t('track.reps')}</span>
             </div>
-            <ol className="mt-1 space-y-1.5">
+            <ol ref={listaRef} className="mt-1 space-y-1.5">
                 {f.series.map((serie, s) => {
                     const referencia = serie.original ?? f.pesoPlan
                     const cambiada = serie.editada && serie.peso !== referencia
@@ -125,6 +157,10 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                                     tambien "corporal" si el ejercicio no lleva peso. */}
                                 <input
                                     ref={s === serieActual ? pesoRef : undefined}
+                                    data-serie={s}
+                                    data-campo="peso"
+                                    enterKeyHint={onEnviar ? 'next' : undefined}
+                                    onKeyDown={onEnviar ? (e) => alEnterPeso(e, s) : undefined}
                                     type="text"
                                     inputMode={numerico ? 'decimal' : 'text'}
                                     value={serie.peso}
@@ -149,6 +185,10 @@ export const EjercicioSeries = ({ fila: f, onChange, resaltado = false, sinEncab
                                 que se ven de fondo como guia. */}
                             <input
                                 ref={s === serieActual ? repsRef : undefined}
+                                data-serie={s}
+                                data-campo="reps"
+                                enterKeyHint={onEnviar ? (proximaHecha(s) >= 0 ? 'next' : 'done') : undefined}
+                                onKeyDown={onEnviar ? (e) => alEnterReps(e, s) : undefined}
                                 type="text"
                                 inputMode="numeric"
                                 value={serie.reps ?? ''}

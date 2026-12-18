@@ -333,6 +333,7 @@ export const translations = {
         'train.swipeHint': 'Swipe to change exercise',
         'train.noIllustration': 'This exercise is not linked to the catalog, so it has no illustration.',
         'train.set': 'Set',
+        'train.undoSet': 'Undo last set',
         'train.view': 'View',
 
         // --- Objetivos de peso ---
@@ -744,6 +745,7 @@ export const translations = {
         'train.swipeHint': 'Deslizá para cambiar de ejercicio',
         'train.noIllustration': 'Este ejercicio no está vinculado al catálogo, así que no tiene ilustración.',
         'train.set': 'Serie',
+        'train.undoSet': 'Restar la última serie',
         'train.view': 'Vista',
 
         // --- Objetivos de peso ---
