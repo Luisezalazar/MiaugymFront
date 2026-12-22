@@ -36,7 +36,7 @@ const notificar = async ({ titulo, texto }) => {
     if (!('Notification' in window) || Notification.permission !== 'granted') return false
     const opciones = {
         body: texto,
-        icon: '/logo192.png',
+        icon: '/icon-192.png',
         badge: '/logo192.png',
         tag: 'miaugym-descanso',
         renotify: true,

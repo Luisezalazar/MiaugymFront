@@ -8,7 +8,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), VitePWA({
     registerType: 'autoUpdate',
     includeAssets: ['apple-touch-icon.png'],
-    manifest: '/manifest.json',
+    // El manifest es public/manifest.json. Con false el plugin no agrega otro
+    // encima (publicaba uno roto, llamado "front" y con fondo blanco).
+    manifest: false,
     workbox: {
       // Tocar la notificacion de fin de descanso vuelve a la app.
       importScripts: ['notificaciones-sw.js'],
