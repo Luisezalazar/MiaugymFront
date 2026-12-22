@@ -132,7 +132,7 @@ export const CreateGoal = () => {
                     </div>
                 )}
 
-                <h1 className='text-center text-2xl font-bold mb-6'>
+                <h1 className='text-center text-2xl font-display mb-6'>
                     {t('goal.create')}
                 </h1>
 

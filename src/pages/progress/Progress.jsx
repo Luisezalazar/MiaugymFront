@@ -225,13 +225,13 @@ export const Progress = () => {
 
             <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
                 <div>
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t('track.title')}</h1>
+                    <h1 className="text-2xl sm:text-3xl font-display">{t('track.title')}</h1>
                     <p className="text-sm text-ink-muted mt-1">{t('track.subtitle')}</p>
                 </div>
 
                 {/* Los puntos son decorativos: miden constancia, no desbloquean nada */}
                 <div className="text-right">
-                    <div className="text-3xl font-bold tabular-nums text-accent">
+                    <div className="text-3xl font-display text-ink">
                         {stats?.puntos ?? 0}
                     </div>
                     <div className="text-xs text-ink-muted">{t('track.points')}</div>
@@ -249,9 +249,9 @@ export const Progress = () => {
                     return (
                     <div key={etiqueta}
                         className={`rounded-xl p-4 border
-                            ${destacada && valor > 0 ? 'bg-accent-soft border-accent' : 'bg-raised border-line'}`}>
-                        <Icono size={18} className={destacada && valor > 0 ? 'text-accent' : 'text-ink-faint'} />
-                        <div className="text-2xl font-bold tabular-nums mt-2 text-ink">{valor}</div>
+                            ${destacada && valor > 0 ? 'bg-streak-soft border-transparent' : 'bg-raised border-line'}`}>
+                        <Icono size={18} className={destacada && valor > 0 ? 'text-streak' : 'text-ink-faint'} />
+                        <div className="text-2xl font-display mt-2 text-ink">{valor}</div>
                         <div className="text-xs text-ink-muted mt-0.5">{etiqueta}</div>
                     </div>
                     )
@@ -259,15 +259,22 @@ export const Progress = () => {
             </div>
 
             {stats && !stats.entrenoHoy && stats.rachaActual > 0 && (
-                <p className="mt-4 text-sm text-warning flex items-center gap-2">
-                    <Flame size={16} className="shrink-0" />
-                    {t('track.keepStreak', { n: stats.rachaActual })}
-                </p>
+                stats.hoyDescanso ? (
+                    <p className="mt-4 text-sm text-ink-muted flex items-center gap-2">
+                        <Flame size={16} className="shrink-0 text-streak" />
+                        {t('track.restDay', { n: stats.rachaActual })}
+                    </p>
+                ) : (
+                    <p className="mt-4 text-sm text-streak flex items-center gap-2">
+                        <Flame size={16} className="shrink-0" />
+                        {t('track.keepStreak', { n: stats.rachaActual })}
+                    </p>
+                )
             )}
 
             {/* Calendario */}
             <section className="mt-8">
-                <h2 className="font-semibold text-ink mb-3">{t('track.calendar')}</h2>
+                <h2 className="font-display text-lg text-ink mb-3">{t('track.calendar')}</h2>
                 <div className="bg-raised border border-line rounded-xl p-4">
                     {/* Solo la grilla se desplaza: la leyenda queda fija y legible. */}
                     <div ref={calendarioRef} className="overflow-x-auto p-0.5 -m-0.5">
@@ -324,8 +331,8 @@ export const Progress = () => {
                 <section className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
 
                     <div>
-                        <h2 className="font-semibold text-ink mb-3 flex items-center gap-2">
-                            <Medal size={18} className="text-accent" /> {t('track.records')}
+                        <h2 className="font-display text-lg text-ink mb-3 flex items-center gap-2">
+                            <Medal size={18} className="text-ink-muted" /> {t('track.records')}
                         </h2>
                         <ul className="space-y-2">
                             {records.records.slice(0, 8).map((r) => (
@@ -346,7 +353,7 @@ export const Progress = () => {
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
-                                            <span className="text-lg font-bold tabular-nums text-accent">
+                                            <span className="text-lg font-display text-ink">
                                                 {formatWeight(String(r.weight).replace('.', ','), r.unit)}
                                             </span>
                                             <ChevronDown size={16}
@@ -365,8 +372,8 @@ export const Progress = () => {
                     </div>
 
                     <div>
-                        <h2 className="font-semibold text-ink mb-3 flex items-center gap-2">
-                            <BarChart3 size={18} className="text-accent" /> {t('track.volumeByMuscle')}
+                        <h2 className="font-display text-lg text-ink mb-3 flex items-center gap-2">
+                            <BarChart3 size={18} className="text-ink-muted" /> {t('track.volumeByMuscle')}
                         </h2>
                         <div className="bg-raised border border-line rounded-xl p-4">
                             <div className="text-xs text-ink-muted mb-3">
@@ -407,7 +414,7 @@ export const Progress = () => {
             {/* Historial */}
             <section className="mt-8 scroll-mt-20" ref={historialRef}>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <h2 className="font-semibold text-ink">{t('track.recent')}</h2>
+                    <h2 className="font-display text-lg text-ink">{t('track.recent')}</h2>
                     {diaElegido && (
                         <button
                             type="button"
@@ -430,10 +437,10 @@ export const Progress = () => {
                     </div>
                 ) : sessions.length === 0 ? (
                     <div className="flex flex-col items-center text-center py-14 px-6 border border-dashed border-line rounded-xl">
-                        <div className="p-3 rounded-full bg-accent-soft text-accent mb-4">
+                        <div className="p-3 rounded-full bg-sunken text-ink-muted mb-4">
                             <Dumbbell size={28} />
                         </div>
-                        <h3 className="text-lg font-semibold text-ink">{t('track.emptyTitle')}</h3>
+                        <h3 className="text-lg font-display text-ink">{t('track.emptyTitle')}</h3>
                         <p className="text-sm text-ink-muted mt-1.5 max-w-sm">{t('track.emptyText')}</p>
                         <Link to="/myRoutine"
                             className="mt-6 px-4 py-2.5 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition">

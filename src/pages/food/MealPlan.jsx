@@ -17,14 +17,14 @@ export const MealPlan = ({ plan }) => {
 
     return (
         <div>
-            <h2 className='text-center text-2xl font-bold'>{t(`meals.${plan}`)}</h2>
+            <h2 className='text-center text-2xl font-display'>{t(`meals.${plan}`)}</h2>
             <div className='py-4'>
                 <img src={datos.img} alt='' className='w-full max-w-md mx-auto rounded-xl' />
             </div>
 
             {COMIDAS.map(comida => (
                 <section key={comida} className='mt-6'>
-                    <h3 className='font-semibold text-lg mb-3'>{t(`meals.${comida}`)}</h3>
+                    <h3 className='font-display text-lg mb-3'>{t(`meals.${comida}`)}</h3>
                     <ol className='rounded-xl border border-line bg-raised divide-y divide-line'>
                         {datos.comidas[comida].map((fila, i) => {
                             const [plato, ingredientes] = fila[idioma]

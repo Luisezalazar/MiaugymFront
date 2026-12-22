@@ -116,7 +116,7 @@ export const Navbar = () => {
             <nav className="sticky top-0 z-50 bg-raised/95 backdrop-blur border-b border-line text-ink">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
 
-                    <Link to="/home" className="flex items-center gap-2 text-xl font-bold shrink-0">
+                    <Link to="/home" className="flex items-center gap-2 text-xl font-display shrink-0">
                         <img src="/logo.ico" alt="" className="w-7 h-7" />
                         <span>Miau<span className="text-accent">Gym</span></span>
                     </Link>

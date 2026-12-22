@@ -186,7 +186,7 @@ export const CreateRoutine = () => {
             justo mientras cargas la rutina. */}
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-ink">{t('form.exercises')}</h2>
+            <h2 className="font-display text-lg text-ink">{t('form.exercises')}</h2>
             <span className="text-sm text-ink-muted tabular-nums">{exercises.length}</span>
           </div>
 

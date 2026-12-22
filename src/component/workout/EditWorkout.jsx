@@ -177,7 +177,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
             >
                 <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
                     <div className="min-w-0">
-                        <h2 className="text-lg font-semibold text-ink">{t('track.editTitle')}</h2>
+                        <h2 className="text-lg font-display text-ink">{t('track.editTitle')}</h2>
                         <p className="text-sm text-ink-muted mt-0.5 truncate">
                             {sesion.routineName} · {seriesHechas} {seriesHechas === 1 ? t('track.set') : t('track.sets')}
                         </p>

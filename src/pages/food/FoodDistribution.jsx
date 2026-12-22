@@ -44,7 +44,7 @@ export const FoodDistribution = () => {
 
   return (
     <div className='max-w-4xl mx-auto px-4 sm:px-6 py-8'>
-      <h1 className='text-2xl sm:text-3xl font-bold tracking-tight text-center'>
+      <h1 className='text-2xl sm:text-3xl font-display text-center'>
         {t('meals.title')}
       </h1>
       <p className='text-sm text-ink-muted text-center mt-2 max-w-lg mx-auto'>
@@ -74,7 +74,7 @@ export const FoodDistribution = () => {
                 ${active ? 'bg-accent text-on-accent' : 'bg-sunken text-ink-muted'}`}>
                 <Icon size={18} />
               </span>
-              <h2 className={`font-semibold ${active ? 'text-accent' : 'text-ink'}`}>
+              <h2 className={`font-display text-lg ${active ? 'text-accent' : 'text-ink'}`}>
                 {t(titleKey)}
               </h2>
               <p className='text-sm text-ink-muted mt-1'>{t(hintKey)}</p>

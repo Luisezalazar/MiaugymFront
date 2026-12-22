@@ -5,6 +5,9 @@ import { App } from './App'
 import { registerSW } from 'virtual:pwa-register'
 import { ThemeProvider } from './context/ThemeContext'
 import { LanguageProvider } from './context/LanguageContext'
+import { escucharInstalacion } from './services/instalar'
+
+escucharInstalacion()
 
 registerSW({
   onNeedRefresh() {

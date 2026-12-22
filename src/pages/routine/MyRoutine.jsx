@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
-import { Copy, Dumbbell, Edit, MoreVertical, Plus, Timer, Trash, X } from 'lucide-react'
+import { BookOpen, Copy, Dumbbell, Edit, MoreVertical, Plus, Timer, Trash, X } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 
@@ -121,7 +121,7 @@ export const MyRoutine = () => {
       {/* Encabezado: titulo y accion primaria en la misma linea */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-display">
             {user?.user ? t('routine.ofUser', { user: user.user }) : t('routine.mine')}
           </h1>
           {!loading && routines.length > 0 && (
@@ -131,12 +131,20 @@ export const MyRoutine = () => {
           )}
         </div>
 
-        <Link to="/createRoutine"
-          className='flex items-center gap-2 bg-accent text-on-accent hover:bg-accent-hover
-            px-4 py-2.5 rounded-lg font-semibold transition shrink-0'>
-          <Plus size={18} />
-          {t('routine.create')}
-        </Link>
+        <div className='flex items-center gap-2 shrink-0'>
+          <Link to="/guide"
+            className='flex items-center gap-2 border border-line text-ink-muted hover:text-ink hover:border-accent
+              px-3 py-2.5 rounded-lg font-medium transition'>
+            <BookOpen size={18} />
+            <span className='hidden sm:inline'>{t('nav.guide')}</span>
+          </Link>
+          <Link to="/createRoutine"
+            className='flex items-center gap-2 bg-accent text-on-accent hover:bg-accent-hover
+              px-4 py-2.5 rounded-lg font-semibold transition'>
+            <Plus size={18} />
+            {t('routine.create')}
+          </Link>
+        </div>
       </div>
 
       {loading ? (
@@ -166,7 +174,7 @@ export const MyRoutine = () => {
                 <button onClick={() => handleSeeRoutine(routine)}
                   className='w-full text-left p-5 pr-12 cursor-pointer'>
 
-                  <h2 className='text-lg font-semibold text-ink truncate'>
+                  <h2 className='text-lg font-display text-ink truncate'>
                     {routine.name}
                   </h2>
 
@@ -253,10 +261,10 @@ export const MyRoutine = () => {
         /* Estado vacio con salida clara, en vez de una linea de texto gris */
         <div className='flex flex-col items-center text-center py-16 px-6
           border border-dashed border-line rounded-xl'>
-          <div className='p-3 rounded-full bg-accent-soft text-accent mb-4'>
+          <div className='p-3 rounded-full bg-sunken text-ink-muted mb-4'>
             <Dumbbell size={28} />
           </div>
-          <h2 className='text-lg font-semibold text-ink'>{t('routine.emptyTitle')}</h2>
+          <h2 className='text-lg font-display text-ink'>{t('routine.emptyTitle')}</h2>
           <p className='text-sm text-ink-muted mt-1.5 max-w-sm'>
             {t('routine.emptyText')}
           </p>
@@ -265,6 +273,10 @@ export const MyRoutine = () => {
               px-4 py-2.5 rounded-lg font-semibold transition'>
             <Plus size={18} />
             {t('routine.create')}
+          </Link>
+          <Link to="/guide" className='mt-3 flex items-center gap-1.5 text-sm font-medium text-accent hover:underline'>
+            <BookOpen size={16} />
+            {t('guide.link')}
           </Link>
         </div>
       )}

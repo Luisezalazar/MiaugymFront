@@ -111,7 +111,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
             >
                 <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
                     <div className="min-w-0">
-                        <h2 className="text-lg font-semibold text-ink">{t('track.finishTitle')}</h2>
+                        <h2 className="text-lg font-display text-ink">{t('track.finishTitle')}</h2>
                         <p className="text-sm text-ink-muted mt-0.5 truncate">
                             {routine?.name} · {hechos.length}/{exercises.length} {t('track.exercisesShort')}
                             {' · '}{totalSeries} {totalSeries === 1 ? t('track.set') : t('track.sets')}
@@ -144,7 +144,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
                                         className="w-full flex items-center gap-3 p-3 rounded-xl bg-sunken border border-success
                                             text-left hover:border-accent transition"
                                     >
-                                        <ExerciseFrame slug={fila.slug} size={36} tone="accent" />
+                                        <ExerciseFrame slug={fila.slug} size={36} />
                                         <div className="min-w-0 flex-1">
                                             <div className="font-medium text-ink truncate">{e.name}</div>
                                             <div className="text-xs text-ink-muted mt-0.5 tabular-nums truncate">

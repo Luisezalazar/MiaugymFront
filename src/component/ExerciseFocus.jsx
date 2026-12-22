@@ -157,7 +157,7 @@ export const ExerciseFocus = ({
                                 )}
 
                                 <div>
-                                    <h2 className={`text-xl sm:text-2xl font-bold tracking-tight
+                                    <h2 className={`text-xl sm:text-2xl font-display
                                         ${isDone ? 'text-ink-muted line-through' : 'text-ink'}`}>
                                         {e.name}
                                     </h2>

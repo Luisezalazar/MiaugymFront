@@ -24,6 +24,9 @@ import { EditGoal } from './pages/weightgoal/EditGoal'
 import { Progress } from './pages/progress/Progress'
 import { OfflineBadge } from './component/OfflineBadge'
 import { BottomNav } from './component/nav/BottomNav'
+import { Onboarding } from './pages/onboarding/Onboarding'
+import { Guide } from './pages/guide/Guide'
+import { Privacy } from './pages/privacy/Privacy'
 import { ScrollToTop } from './component/nav/ScrollToTop'
 
 export const App = () => {
@@ -47,15 +50,20 @@ export const App = () => {
             <Route path='/calculatorFoods' element={<ProtectedRoute><CalculatorFoods /></ProtectedRoute>} />
             {/* Food */}
             <Route path='/food' element={<ProtectedRoute><FoodDistribution /></ProtectedRoute>} />
-            <Route path='/superavit' element={<ProtectedRoute>< CaloricSurplus /></ProtectedRoute>} />
-            <Route path='/deficit' element={<ProtectedRoute><CaloricDeficit /></ProtectedRoute>} />
-            <Route path='/maintenance' element={<ProtectedRoute><Maintenance /></ProtectedRoute>} />
+            <Route path='/superavit' element={<ProtectedRoute><div className='max-w-4xl mx-auto px-4 sm:px-6 py-8'><CaloricSurplus /></div></ProtectedRoute>} />
+            <Route path='/deficit' element={<ProtectedRoute><div className='max-w-4xl mx-auto px-4 sm:px-6 py-8'><CaloricDeficit /></div></ProtectedRoute>} />
+            <Route path='/maintenance' element={<ProtectedRoute><div className='max-w-4xl mx-auto px-4 sm:px-6 py-8'><Maintenance /></div></ProtectedRoute>} />
             {/* Weight goal */}
             <Route path='/goal' element={<ProtectedRoute><WeightGoal /></ProtectedRoute>} />
             <Route path='/createGoal' element={<ProtectedRoute><CreateGoal /></ProtectedRoute>} />
             <Route path='/editGoal/:id' element={<ProtectedRoute><EditGoal /></ProtectedRoute>} />
+            {/* Cuestionario inicial y guia de rutinas */}
+            <Route path='/onboarding' element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+            <Route path='/guide' element={<ProtectedRoute><Guide /></ProtectedRoute>} />
             {/* Seguimiento */}
             <Route path='/progress' element={<ProtectedRoute><Progress /></ProtectedRoute>} />
+            {/* Publica: se lee sin iniciar sesion */}
+            <Route path='/privacy' element={<Privacy />} />
             {/* Login */}
             <Route path='/*' element={<LogIn />} />
             <Route path='/signup' element={<Register />} />

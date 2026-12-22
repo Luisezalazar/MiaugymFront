@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@fontsource-variable/fredoka";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
@@ -53,6 +54,16 @@
     --color-danger-soft: #fee2e2;
     --color-warning: #b45309;
     --color-warning-soft: #fef3c7;
+
+    /* --- Racha: el naranja del pelaje de los gatitos. Solo para la racha. --- */
+    --color-streak: #a34a0c;
+    --color-streak-soft: #ffe6d3;
+}
+
+/* Titulos: redondeada, como el gato. El texto corrido sigue con la del sistema. */
+@utility font-display {
+    font-family: "Fredoka Variable", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 600;
 }
 
 /* --- Tema oscuro: se pisan las mismas variables --- */
@@ -78,6 +89,8 @@
     --color-danger-soft: color-mix(in oklch, #f87171 14%, transparent);
     --color-warning: #fbbf24;
     --color-warning-soft: color-mix(in oklch, #fbbf24 14%, transparent);
+    --color-streak: #ffb27a;
+    --color-streak-soft: #33241a;
 }
 
 html,

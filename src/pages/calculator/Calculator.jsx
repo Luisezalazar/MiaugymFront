@@ -69,7 +69,7 @@ export const Calculator = () => {
     return (
         <div className='px-6 py-8'>
             <div>
-                <h1 className='text-center text-4xl mb-6 font-semibold'>{t('calc.title')}</h1>
+                <h1 className='text-center text-2xl sm:text-3xl mb-6 font-display'>{t('calc.title')}</h1>
                 <form noValidate onSubmit={handleCalculate}
                     className='max-w-xl mx-auto p-6 bg-raised border border-line rounded-lg shadow-lg'>
                     <div className='mb-6'>
@@ -150,7 +150,7 @@ export const Calculator = () => {
                                     <div className='text-xs font-semibold uppercase tracking-wider text-ink-faint'>
                                         {r.label}
                                     </div>
-                                    <div className={`text-3xl font-bold tabular-nums mt-1.5
+                                    <div className={`text-3xl font-display mt-1.5
                                         ${r.primary ? 'text-accent' : 'text-ink'}`}>
                                         {r.value.toFixed(0)}
                                     </div>
@@ -160,7 +160,7 @@ export const Calculator = () => {
                         </div>
                         {result.deficitAjustado && (
                             <p className='flex items-start gap-2 mt-3 p-3 rounded-lg bg-sunken border border-line text-xs text-ink-muted'>
-                                <Info size={15} className='shrink-0 mt-px text-accent' />
+                                <Info size={15} className='shrink-0 mt-px text-ink-muted' />
                                 <span>{t('calc.deficitFloor')}</span>
                             </p>
                         )}

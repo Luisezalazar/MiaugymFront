@@ -1,5 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { Cat, ChevronDown, Image, Languages, LogOut, Moon, Sun } from 'lucide-react'
+import { BookOpen, Cat, ChevronDown, ClipboardList, Download, Image, Languages, LogOut, Moon, Sun, Trash2 } from 'lucide-react'
+import { DeleteAccountModal } from '../DeleteAccountModal'
+import { useNavigate } from 'react-router-dom'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import { useAuth } from '../../context/auth'
 import { useTheme } from '../../context/theme'
@@ -7,6 +9,7 @@ import { useLang } from '../../context/language'
 import { useDismiss } from './useDismiss'
 import { setVistaMichi, useVistaMichi } from '../../services/michi'
 import { CANTIDAD_MICHI } from '../michi/poses'
+import { instalar, useInstalada } from '../../services/instalar'
 
 /*
   Menu de cuenta: idioma, tema, estilo de ilustraciones y cerrar sesion.
@@ -47,11 +50,21 @@ export const AccountMenu = () => {
     const { lang, toggleLang, t } = useLang()
     const michi = useVistaMichi()
     const [abierto, setAbierto] = useState(false)
+    const [borrando, setBorrando] = useState(false)
+    const instalada = useInstalada()
+    // Pasos a mano, para los navegadores que no ofrecen instalar.
+    const [ayudaInstalar, setAyudaInstalar] = useState(false)
+    const navigate = useNavigate()
     const boton = useRef(null)
     const panel = useRef(null)
 
-    const cerrar = useCallback(() => setAbierto(false), [])
+    const cerrar = useCallback(() => { setAbierto(false); setAyudaInstalar(false) }, [])
     useDismiss(abierto, cerrar, [boton, panel])
+
+    const alInstalar = async () => {
+        if (await instalar()) cerrar()
+        else setAyudaInstalar(true)
+    }
 
     const nombre = user?.user || 'User'
     const inicial = nombre.trim().charAt(0).toUpperCase()
@@ -97,6 +110,41 @@ export const AccountMenu = () => {
                                 <div className="text-xs text-ink-faint">{t('nav.account')}</div>
                             </div>
                         </div>
+
+                        <div className="my-1 h-px bg-line" />
+
+                        {/* Volver a responder el cuestionario y la guia */}
+                        {[
+                            { href: '/onboarding', icon: ClipboardList, label: t('nav.trainingPlan') },
+                            { href: '/guide', icon: BookOpen, label: t('nav.guide') },
+                        ].map((item) => {
+                            // Variable y no parametro desestructurado: ver la
+                            // nota de ESLint en Progress.jsx.
+                            const Icono = item.icon
+                            return (
+                                <button key={item.href} type="button" role="menuitem"
+                                    onClick={() => { cerrar(); navigate(item.href) }}
+                                    className="w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm font-medium
+                                        text-ink-muted hover:text-ink hover:bg-sunken transition">
+                                    <Icono size={16} /> {item.label}
+                                </button>
+                            )
+                        })}
+
+                        {!instalada && (
+                            <>
+                                <button type="button" role="menuitem" onClick={alInstalar}
+                                    className="w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm font-medium
+                                        text-ink-muted hover:text-ink hover:bg-sunken transition">
+                                    <Download size={16} /> {t('home.install')}
+                                </button>
+                                {ayudaInstalar && (
+                                    <p role="status" className="px-2 pb-2 text-xs text-ink-muted leading-snug">
+                                        {t('home.installHelp')}
+                                    </p>
+                                )}
+                            </>
+                        )}
 
                         <div className="my-1 h-px bg-line" />
 
@@ -155,9 +203,19 @@ export const AccountMenu = () => {
                         >
                             <LogOut size={16} /> {t('nav.logout')}
                         </button>
+                        <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => { cerrar(); setBorrando(true) }}
+                            className="w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-xs
+                                text-ink-faint hover:text-danger hover:bg-danger-soft transition"
+                        >
+                            <Trash2 size={14} /> {t('account.delete.menu')}
+                        </button>
                     </Motion.div>
                 )}
             </AnimatePresence>
+            {borrando && <DeleteAccountModal onClose={() => setBorrando(false)} />}
         </div>
     )
 }

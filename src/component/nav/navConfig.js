@@ -24,7 +24,7 @@ export const SECCIONES = [
         key: 'nav.routines',
         href: '/myRoutine',
         icon: Dumbbell,
-        match: empiezaCon('/myroutine', '/createroutine', '/seeroutine', '/editroutine', '/exercises'),
+        match: empiezaCon('/myroutine', '/createroutine', '/seeroutine', '/editroutine', '/exercises', '/guide'),
     },
     {
         id: 'progreso',

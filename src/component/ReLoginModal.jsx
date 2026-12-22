@@ -34,7 +34,7 @@ export const ReLoginModal = ({ usuario, login, onClose }) => {
             <form onSubmit={entrar} className="w-full max-w-sm bg-raised border border-line rounded-2xl shadow-xl p-5">
                 <div className="flex items-center gap-3 mb-2">
                     <div className="p-2 rounded-full bg-accent-soft text-accent"><LockKeyhole size={18} /></div>
-                    <h2 id="relogin-titulo" className="text-lg font-semibold text-ink">{t('auth.relogin.title')}</h2>
+                    <h2 id="relogin-titulo" className="text-lg font-display text-ink">{t('auth.relogin.title')}</h2>
                 </div>
                 <p className="text-sm text-ink-muted mb-4">{t('auth.relogin.text')}</p>
 

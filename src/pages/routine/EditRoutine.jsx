@@ -73,7 +73,7 @@ export const EditRoutine = () => {
     if (failedId === id) {
         return (
             <div className="max-w-md mx-auto px-4 py-16 text-center">
-                <h1 className="text-lg font-semibold text-ink">{t('form.loadRoutineError')}</h1>
+                <h1 className="text-lg font-display text-ink">{t('form.loadRoutineError')}</h1>
                 <p className="text-sm text-ink-muted mt-1.5">{t('form.loadRoutineErrorText')}</p>
                 <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
                     <button type="button"
@@ -280,7 +280,7 @@ const EditRoutineForm = ({ routine }) => {
                     reordenar y el borrar en la cabecera de cada una. */}
                 <div className="space-y-3">
                     <div className="flex items-center justify-between gap-3">
-                        <h2 className="font-semibold text-ink">{t('form.exercises')}</h2>
+                        <h2 className="font-display text-lg text-ink">{t('form.exercises')}</h2>
                         <span className="text-sm text-ink-muted tabular-nums">{exercises.length}</span>
                     </div>
 

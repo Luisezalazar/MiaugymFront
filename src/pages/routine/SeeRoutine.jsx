@@ -392,7 +392,7 @@ export const SeeRoutine = () => {
     if (!routine) {
         return (
             <div className="max-w-md mx-auto px-4 py-16 text-center">
-                <h1 className="text-lg font-semibold text-ink">{t('train.notFound')}</h1>
+                <h1 className="text-lg font-display text-ink">{t('train.notFound')}</h1>
                 <p className="text-sm text-ink-muted mt-1.5">
                     {t('train.notFoundText')}
                 </p>
@@ -422,7 +422,7 @@ export const SeeRoutine = () => {
                         className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition mb-2">
                         <ArrowLeft size={16} /> {t('nav.myRoutine')}
                     </Link>
-                    <h1 className='text-2xl sm:text-3xl font-bold tracking-tight truncate'>
+                    <h1 className='text-2xl sm:text-3xl font-display truncate'>
                         {routine.name}
                     </h1>
                 </div>
@@ -446,7 +446,7 @@ export const SeeRoutine = () => {
                     </div>
 
                     <div className="text-right">
-                        <div className="text-2xl font-bold tabular-nums text-ink">
+                        <div className="text-2xl font-display text-ink">
                             {doneCount}<span className="text-ink-faint">/{exercises.length}</span>
                         </div>
                         <div className="text-xs text-ink-muted">{t('train.done')}</div>
@@ -606,7 +606,7 @@ export const SeeRoutine = () => {
 
                                 <div className='flex items-start justify-between gap-3'>
                                     <div className='min-w-0'>
-                                        <h2 className={`font-semibold truncate
+                                        <h2 className={`font-display text-lg truncate
                                             ${isDone ? 'text-ink-muted line-through' : 'text-ink'}`}>
                                             {e.name}
                                         </h2>
@@ -623,7 +623,7 @@ export const SeeRoutine = () => {
                                                         index={f + 1}
                                                         frameCount={e.exercise.frameCount || 3}
                                                         size={56}
-                                                        tone={isDone ? 'ink' : 'accent'}
+                                                        className={isDone ? 'opacity-40' : ''}
                                                     />
                                                 ))}
                                             </div>

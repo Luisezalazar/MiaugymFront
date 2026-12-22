@@ -233,7 +233,7 @@ export const WeightGoal = () => {
       {/* Encabezado */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t('goal.title')}</h1>
+          <h1 className="text-2xl sm:text-3xl font-display">{t('goal.title')}</h1>
           {goal.length > 0 && (
             <p className="text-sm text-ink-muted mt-1">
               {goal.length} {goal.length === 1 ? t('goal.record') : t('goal.records')}
@@ -280,13 +280,13 @@ export const WeightGoal = () => {
               <div className="grid grid-cols-2 gap-x-6 gap-y-1">
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('goal.current')}</div>
-                  <div className="text-2xl font-bold tabular-nums">{actual ? `${conComa(actual)} kg` : '—'}</div>
+                  <div className="text-2xl font-display">{actual ? `${conComa(actual)} kg` : '—'}</div>
                 </div>
                 <div>
                   <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint flex items-center gap-1">
                     <Target size={12} /> {t('goal.target')}
                   </div>
-                  <div className="text-2xl font-bold tabular-nums text-success">{conComa(meta)} kg</div>
+                  <div className="text-2xl font-display text-success">{conComa(meta)} kg</div>
                 </div>
                 {falta !== null && (
                   <p className="col-span-2 text-sm text-ink-muted mt-1">
@@ -304,7 +304,7 @@ export const WeightGoal = () => {
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-full bg-accent-soft text-accent"><Target size={18} /></div>
+                <div className="p-2 rounded-full bg-sunken text-ink-muted"><Target size={18} /></div>
                 <div>
                   <div className="font-semibold text-ink">{t('goal.noTargetTitle')}</div>
                   <div className="text-sm text-ink-muted">{t('goal.noTargetText')}</div>
@@ -364,7 +364,7 @@ export const WeightGoal = () => {
 
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="text-right">
-                    <div className="text-2xl font-bold tabular-nums leading-none">{pesoDe(g) ? conComa(pesoDe(g)) : g.weight}</div>
+                    <div className="text-2xl font-display leading-none">{pesoDe(g) ? conComa(pesoDe(g)) : g.weight}</div>
                     <div className="text-xs text-ink-faint mt-0.5">kg</div>
                   </div>
 
@@ -418,10 +418,10 @@ export const WeightGoal = () => {
       ) : (
         <div className="flex flex-col items-center text-center py-16 px-6
           border border-dashed border-line rounded-xl">
-          <div className="p-3 rounded-full bg-accent-soft text-accent mb-4">
+          <div className="p-3 rounded-full bg-sunken text-ink-muted mb-4">
             <Scale size={28} />
           </div>
-          <h2 className="text-lg font-semibold text-ink">{t('goal.emptyTitle')}</h2>
+          <h2 className="text-lg font-display text-ink">{t('goal.emptyTitle')}</h2>
           <p className="text-sm text-ink-muted mt-1.5 max-w-sm">
             {t('goal.emptyText')}
           </p>
@@ -496,7 +496,7 @@ export const WeightGoal = () => {
             onClick={(e) => e.stopPropagation()}>
 
             <div className="w-full max-w-4xl flex items-center justify-between gap-4 mb-4">
-              <h2 className="text-white text-xl sm:text-2xl font-bold">{t('goal.comparing')}</h2>
+              <h2 className="text-white text-xl sm:text-2xl font-display">{t('goal.comparing')}</h2>
               <button
                 aria-label={t('catalog.close')}
                 className="text-white bg-white/10 hover:bg-white/20 rounded-full p-2 transition"
@@ -522,7 +522,7 @@ export const WeightGoal = () => {
                         {i === 0 ? t('goal.before') : t('goal.after')}
                       </div>
                     )}
-                    <div className="text-xl sm:text-2xl font-bold tabular-nums mt-0.5">{img.weight} kg</div>
+                    <div className="text-xl sm:text-2xl font-display mt-0.5">{img.weight} kg</div>
                     <div className="text-xs sm:text-sm text-white/70">{fechaLarga(img.date)}</div>
                   </figcaption>
                 </figure>

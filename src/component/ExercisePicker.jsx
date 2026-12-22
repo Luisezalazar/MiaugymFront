@@ -146,7 +146,7 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
                 {/* Encabezado */}
                 <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
                     <div>
-                        <h2 className="text-lg font-semibold text-ink">{t('catalog.title')}</h2>
+                        <h2 className="text-lg font-display text-ink">{t('catalog.title')}</h2>
                         <p className="text-sm text-ink-muted mt-0.5">
                             {loading ? t('catalog.searching') : `${exercises.length} ${exercises.length === 1 ? t('catalog.result') : t('catalog.results')}`}
                         </p>

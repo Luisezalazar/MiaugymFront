@@ -87,7 +87,7 @@ export const CalculatorFoods = () => {
   return (
     <div className='px-6 py-8'>
       <div>
-        <h1 className='text-center text-4xl mb-6 font-semibold'>{t('food.title')}</h1>
+        <h1 className='text-center text-2xl sm:text-3xl mb-6 font-display'>{t('food.title')}</h1>
         <div className='max-w-xl mx-auto p-6 bg-raised border border-line rounded-lg shadow-lg'>
           <div className='mb-6'>
 

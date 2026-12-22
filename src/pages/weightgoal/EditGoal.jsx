@@ -146,7 +146,7 @@ export const EditGoal = () => {
                     </div>
                 )}
 
-                <h1 className='text-center text-2xl font-bold mb-6'>{t('goal.editTitle')}</h1>
+                <h1 className='text-center text-2xl font-display mb-6'>{t('goal.editTitle')}</h1>
                 {/* Weight */}
                 <div className="mb-4">
                     <label className="block font-semibold mb-2 text-ink">{t('goal.weight')}</label>

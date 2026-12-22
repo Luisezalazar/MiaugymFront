@@ -61,7 +61,7 @@ export const Register = () => {
         <div className='flex items-center justify-center px-4 py-12 sm:py-20'>
             <div className='w-full max-w-sm'>
 
-                <h1 className='text-2xl font-bold text-center tracking-tight'>{t('auth.signup')}</h1>
+                <h1 className='text-2xl font-display text-center'>{t('auth.signup')}</h1>
                 <p className='text-sm text-ink-muted text-center mt-1.5 mb-6'>
                     {t('auth.signupSubtitle')}
                 </p>

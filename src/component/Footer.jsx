@@ -1,4 +1,4 @@
-import { Github, Instagram } from 'lucide-react'
+import { Github } from 'lucide-react'
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../context/language'
@@ -21,7 +21,7 @@ export const Footer = () => {
                 <div className='grid grid-cols-2 md:grid-cols-3 gap-8'>
                     {/* Marca */}
                     <div className='col-span-2 md:col-span-1'>
-                        <h2 className='text-lg font-bold text-ink'>
+                        <h2 className='text-lg font-display text-ink'>
                             Miau<span className="text-accent">Gym</span>
                         </h2>
                         <p className="text-sm mt-1.5 max-w-xs">
@@ -47,11 +47,7 @@ export const Footer = () => {
                     <div>
                         <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-3">{t('footer.networks')}</h3>
                         <div className='flex gap-2'>
-                            <a href="https://instagram.com" target='_blank' rel='noreferrer' aria-label="Instagram"
-                                className='p-2 rounded-md hover:text-accent hover:bg-sunken transition'>
-                                <Instagram size={20} />
-                            </a>
-                            <a href="https://github.com" target='_blank' rel='noreferrer' aria-label="GitHub"
+                            <a href="https://github.com/Luisezalazar" target='_blank' rel='noreferrer' aria-label="GitHub"
                                 className='p-2 rounded-md hover:text-accent hover:bg-sunken transition'>
                                 <Github size={20} />
                             </a>
@@ -62,7 +58,10 @@ export const Footer = () => {
                 {/* Copyright y atribucion: fila propia, fuera de la grilla.
                     La licencia CC BY-SA 4.0 del catalogo exige el credito visible. */}
                 <div className="border-t border-line mt-8 pt-5 space-y-1.5 text-xs text-ink-faint">
-                    <p>© {new Date().getFullYear()} MiauGym. {t('footer.rights')}</p>
+                    <p>
+                        © {new Date().getFullYear()} MiauGym. {t('footer.rights')}{' · '}
+                        <Link to="/privacy" className="hover:text-accent underline underline-offset-2">{t('footer.privacy')}</Link>
+                    </p>
                     <p>
                         {t('footer.illustrations')}{' '}
                         <a href="https://bryllim.com" target="_blank" rel="noreferrer"

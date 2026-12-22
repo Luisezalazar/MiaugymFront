@@ -170,7 +170,7 @@ export const AuthProvider = ({ children }) => {
             
             if (response.ok && result.token) {
                 localStorage.setItem('token', result.token)
-                setUser(result.user || { user: userData.user, email: userData.email })
+                setUser(result.person || { user: userData.user, email: userData.email })
                 setIsAuthenticated(true)
                 return { success: true, message: 'Register successfully' }
             } else {
@@ -181,6 +181,46 @@ export const AuthProvider = ({ children }) => {
             return { success: false, message: 'Connection error' }
         }
     }
+
+    /*
+      Perfil de entrenamiento (dias, objetivo, peso...). Si nunca se respondio
+      el cuestionario, ProtectedRoute manda a /onboarding.
+
+      estado: 'idle' (todavia no se pidio), 'loading', 'ok' o 'error'. Con
+      error (sin red, servidor dormido) se sigue sin cuestionario: no hay que
+      trabar la app por esto.
+    */
+    const [perfil, setPerfil] = useState(null)
+    const [perfilEstado, setPerfilEstado] = useState('idle')
+
+    const cargarPerfil = useCallback(async () => {
+        const token = localStorage.getItem('token')
+        if (!token) return null
+        setPerfilEstado('loading')
+        try {
+            const res = await fetch(`${BASE_URL}/person/profile`, {
+                headers: { Authorization: `Bearer ${token}` },
+            })
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            const datos = await res.json()
+            setPerfil(datos)
+            setPerfilEstado('ok')
+            return datos
+        } catch (error) {
+            console.warn('No se pudo cargar el perfil:', error)
+            setPerfilEstado('error')
+            return null
+        }
+    }, [])
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            cargarPerfil()
+        } else {
+            setPerfil(null)
+            setPerfilEstado('idle')
+        }
+    }, [isAuthenticated, user?.id, cargarPerfil])
 
     // Logout
     const logout = () => {
@@ -207,6 +247,10 @@ export const AuthProvider = ({ children }) => {
         checkAuthStatus,
         authFetch,
         pedirReingreso,
+        perfil,
+        perfilEstado,
+        setPerfil,
+        cargarPerfil,
     }
 
     return (

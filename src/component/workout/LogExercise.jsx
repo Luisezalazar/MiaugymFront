@@ -57,14 +57,14 @@ export const LogExercise = ({
                 <div className="sm:hidden mx-auto mt-2 h-1 w-10 rounded-full bg-line" />
 
                 <div className="flex items-start gap-3 px-5 pt-4 pb-3">
-                    <ExerciseFrame slug={fila.slug} size={48} tone="accent" />
+                    <ExerciseFrame slug={fila.slug} size={48} />
                     <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
                             {serie !== null
                                 ? t('track.setOf', { n: serie, total: fila.plannedSets })
                                 : t('track.logTitle')}
                         </div>
-                        <h2 className="text-lg font-semibold text-ink leading-tight truncate">{fila.name}</h2>
+                        <h2 className="text-lg font-display text-ink leading-tight truncate">{fila.name}</h2>
                         <div className="text-xs text-ink-muted mt-0.5 tabular-nums">
                             {t('track.planned')}: {fila.plannedSets} × {fila.repetitions}
                         </div>

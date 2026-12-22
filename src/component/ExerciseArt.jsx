@@ -32,7 +32,7 @@ export const SinIlustracion = ({ nombre, size = 190, onVincular, textoVincular, 
             style={{
                 width: size,
                 height: size,
-                background: apagado
+                background: apagado || chico
                     ? 'var(--color-sunken)'
                     : 'radial-gradient(circle at 30% 20%, color-mix(in oklab, var(--color-accent) 24%, transparent), transparent 65%), var(--color-sunken)',
             }}
@@ -52,7 +52,7 @@ export const SinIlustracion = ({ nombre, size = 190, onVincular, textoVincular, 
             <Dumbbell
                 size={chico ? size * 0.42 : size * 0.3}
                 strokeWidth={chico ? 2 : 1.6}
-                className={`relative ${apagado ? 'text-ink-faint' : 'text-accent animate-repeticion'}`}
+                className={`relative ${apagado ? 'text-ink-faint' : chico ? 'text-ink-muted animate-repeticion' : 'text-accent animate-repeticion'}`}
             />
 
             {onVincular && !chico && (
