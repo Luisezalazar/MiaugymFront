@@ -778,13 +778,13 @@ export const SeeRoutine = () => {
 
             <FinishWorkout
                 open={finishOpen}
-                onClose={({ guardado }) => {
+                onClose={({ guardado, cierre }) => {
                     setFinishOpen(false)
                     if (guardado) {
                         borrarBorrador(routine.id)
-                        // Al guardar se va al progreso: ahi se ve el efecto en
-                        // la racha, que es la recompensa de haber registrado.
-                        navigate('/progress')
+                        // replace: "atras" no tiene que volver a una rutina ya
+                        // guardada, que arrancaria de cero.
+                        navigate('/workoutDone', { replace: true, state: { cierre } })
                     }
                 }}
                 routine={routine}

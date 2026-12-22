@@ -6,7 +6,7 @@ import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { diaDeSemana, fechaLocal, sumarDias } from '../../services/localDate'
 import { conComa, pesoNumero } from '../../services/peso'
-import { avancePeso, proximoEntreno, rutinaEmpezada, rutinaQueSigue, semanaDe, sesionDeHoy } from './inicio'
+import { avancePeso, mayuscula, partirNombre, proximoEntreno, rutinaEmpezada, rutinaQueSigue, semanaDe, sesionDeHoy } from './inicio'
 
 const NUTRICION = [
     { href: '/calculator', key: 'home.calories', img: '/home-calorias.webp' },
@@ -16,19 +16,12 @@ const NUTRICION = [
 
 // Mediodia: a medianoche, el cambio de horario puede correr la fecha un dia.
 const comoFecha = (iso) => new Date(`${iso}T12:00:00`)
-const mayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1)
 
 const TARJETA = 'bg-raised border border-line rounded-2xl'
 const BOTON_HERO = `flex items-center justify-center gap-2 w-full rounded-xl px-4 py-3.5 font-semibold
     bg-on-accent text-accent transition hover:opacity-90 focus-visible:outline-on-accent`
 
 /* ---------- Tarjeta principal: que toca hoy ---------- */
-
-/* "Empuje (pecho, hombro, triceps)": lo del parentesis va en un renglon chico. */
-const partirNombre = (nombre) => {
-    const m = /^(.+?)\s*\((.+)\)$/.exec(nombre)
-    return m ? [m[1], mayuscula(m[2])] : [nombre, '']
-}
 
 /* El gato negro es el del entrenamiento; los gatitos, el descanso y la comida. */
 const HeroEntreno = ({ etiqueta, nombre, detalle, children }) => {

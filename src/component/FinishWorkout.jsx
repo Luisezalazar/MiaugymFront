@@ -6,6 +6,7 @@ import { BASE_URL } from '../services/apiConfig'
 import { fechaLocal } from '../services/localDate'
 import { encolar } from '../services/outbox'
 import { ExerciseFrame } from './ExerciseFrame'
+import { armarCierre } from './workout/cierre'
 import { aRegistro, seriesHechas, resumenSeries } from './workout/setsModel'
 
 /*
@@ -82,7 +83,9 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
                 return
             }
 
-            onClose({ guardado: true })
+            // Ya se guardo: si la respuesta no se puede leer, se cierra igual.
+            const sesion = await res.json().catch(() => null)
+            onClose({ guardado: true, cierre: armarCierre({ cuerpo, resumen: sesion?.summary }) })
         } catch (err) {
             /*
               Sin red (gimnasio en subsuelo) el entrenamiento se encola en vez
@@ -90,7 +93,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
             */
             console.error('Sin conexion, se encola el entrenamiento:', err)
             encolar(cuerpo)
-            onClose({ guardado: true, offline: true })
+            onClose({ guardado: true, cierre: armarCierre({ cuerpo, offline: true }) })
         } finally {
             setGuardando(false)
         }

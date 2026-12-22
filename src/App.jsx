@@ -22,6 +22,7 @@ import { CreateGoal } from './pages/weightgoal/CreateGoal'
 import { WeightGoal } from './pages/weightgoal/WeightGoal'
 import { EditGoal } from './pages/weightgoal/EditGoal'
 import { Progress } from './pages/progress/Progress'
+import { WorkoutDone } from './pages/routine/WorkoutDone'
 import { OfflineBadge } from './component/OfflineBadge'
 import { BottomNav } from './component/nav/BottomNav'
 import { Onboarding } from './pages/onboarding/Onboarding'
@@ -61,6 +62,7 @@ export const App = () => {
             <Route path='/onboarding' element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
             <Route path='/guide' element={<ProtectedRoute><Guide /></ProtectedRoute>} />
             {/* Seguimiento */}
+            <Route path='/workoutDone' element={<ProtectedRoute><WorkoutDone /></ProtectedRoute>} />
             <Route path='/progress' element={<ProtectedRoute><Progress /></ProtectedRoute>} />
             {/* Publica: se lee sin iniciar sesion */}
             <Route path='/privacy' element={<Privacy />} />

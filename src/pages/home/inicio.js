@@ -6,6 +6,14 @@ import { firmaDe, leerBorrador } from '../../services/workoutDraft'
   devolvio el servidor y sale lo que se muestra.
 */
 
+export const mayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1)
+
+/* "Empuje (pecho, hombro, triceps)": lo del parentesis va en un renglon chico. */
+export const partirNombre = (nombre) => {
+    const m = /^(.+?)\s*\((.+)\)$/.exec(nombre)
+    return m ? [m[1], mayuscula(m[2])] : [nombre, '']
+}
+
 /** Los siete dias de la semana de `hoy`, de lunes a domingo. */
 export const semanaDe = (hoy) => {
     const lunes = sumarDias(hoy, -((diaDeSemana(hoy) + 6) % 7))
