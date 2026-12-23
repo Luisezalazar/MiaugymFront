@@ -1,4 +1,4 @@
-import { Check, ArrowLeft, Minus, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus, TrendingUp, X } from 'lucide-react'
+import { Check, ArrowLeft, Minus, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus, TrendingUp, X, ArrowLeftRight, Plus } from 'lucide-react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ExerciseFrame } from '../../component/ExerciseFrame'
@@ -16,6 +16,9 @@ import { sugerirPeso } from '../../component/workout/progresion'
 import { avisarFinDeDescanso, pedirPermisoNotificaciones } from '../../services/avisoDescanso'
 import { SinIlustracion } from '../../component/ExerciseArt'
 import { ExercisePicker } from '../../component/ExercisePicker'
+import { CambioDeHoy } from '../../component/workout/CambioDeHoy'
+import { aplicarCambios, reemplazoDe, ejercicioSumado, sinIndice } from '../../component/workout/cambios'
+import { usePantallaActiva } from '../../services/pantallaActiva'
 import { leerBorrador, guardarBorrador, borrarBorrador, firmaDe } from '../../services/workoutDraft'
 
 /*
@@ -42,7 +45,7 @@ export const SeeRoutine = () => {
       Copia local de los ejercicios: vincular uno al catalogo desde aca le
       cambia la ilustracion sin volver a cargar la rutina.
     */
-    const [exercises, setExercises] = useState(() => routine?.routineExercise || [])
+    const [plan, setPlan] = useState(() => routine?.routineExercise || [])
     const firma = useMemo(() => firmaDe(routine?.routineExercise || []), [routine])
 
     /*
@@ -50,6 +53,11 @@ export const SeeRoutine = () => {
       que ya habias registrado. Se lee una sola vez, al entrar.
     */
     const [borrador] = useState(() => (routine ? leerBorrador(routine.id, firma) : null))
+    // Lo distinto de hoy: reemplazos (indice -> ejercicio) y sumados al final.
+    const [cambios, setCambios] = useState(() => borrador?.cambios || {})
+    const [agregados, setAgregados] = useState(() => borrador?.agregados || [])
+    const exercises = useMemo(() => aplicarCambios(plan, cambios, agregados), [plan, cambios, agregados])
+
     const [retomado, setRetomado] = useState(() => Boolean(borrador && Object.keys(borrador.registros || {}).length))
 
     const [count, setCount] = useState(() => borrador?.count
@@ -110,6 +118,7 @@ export const SeeRoutine = () => {
     const changeView = (v) => { setView(v); localStorage.setItem('routineView', v) }
 
     const { getToken, authFetch } = useAuth()
+    usePantallaActiva(Boolean(routine))
     // Ultimo registro de cada ejercicio, para saber con cuanto venias.
     const [ultimos, setUltimos] = useState({})
     const [finishOpen, setFinishOpen] = useState(false)
@@ -136,7 +145,7 @@ export const SeeRoutine = () => {
             })
             if (!r.ok) return
             const actualizado = await r.json()
-            setExercises(prev => prev.map((x, i) => (i === index ? { ...x, weight: actualizado.weight } : x)))
+            setPlan(prev => prev.map((x, i) => (i === index ? { ...x, weight: actualizado.weight } : x)))
         } catch (err) {
             console.error('Error actualizando el peso:', err)
         } finally {
@@ -251,18 +260,54 @@ export const SeeRoutine = () => {
         setRegistros({})
         setParciales({})
         setNotas('')
-        setCount(exercises.reduce((acc, _, i) => { acc[i] = 0; return acc }, {}))
+        setCambios({})
+        setAgregados([])
+        setCount(plan.reduce((acc, _, i) => { acc[i] = 0; return acc }, {}))
         setStartedAt(new Date().toISOString())
         setRetomado(false)
     }
 
-    // Cada cambio se guarda en el borrador.
+    // Cada cambio se guarda en el borrador. Si deshiciste todo, se borra: si
+    // no, al volver aparecia lo que habias deshecho.
     useEffect(() => {
         if (!routine) return
         const hayAlgo = Object.keys(registros).length > 0 || notas || Object.values(count).some(Boolean)
-        if (!hayAlgo) return
-        guardarBorrador(routine.id, { firma, startedAt, registros, parciales, count, notas })
-    }, [routine, firma, startedAt, registros, parciales, count, notas])
+            || Object.keys(cambios).length > 0 || agregados.length > 0
+        if (!hayAlgo) { borrarBorrador(routine.id); return }
+        guardarBorrador(routine.id, { firma, startedAt, registros, parciales, count, notas, cambios, agregados })
+    }, [routine, firma, startedAt, registros, parciales, count, notas, cambios, agregados])
+
+    /* ---------- Cambiar o sumar un ejercicio, solo por hoy ---------- */
+    // Selector abierto: indice del que se cambia, 'sumar', o null.
+    const [eligiendo, setEligiendo] = useState(null)
+    const aCambiar = typeof eligiendo === 'number' ? exercises[eligiendo] : null
+    const cerrarSelector = useCallback(() => setEligiendo(null), [])
+
+    const elegirDeHoy = (ex) => {
+        const ultimo = ultimos[ex.name]
+        if (eligiendo === 'sumar') {
+            setAgregados(prev => [...prev, ejercicioSumado(ex, ultimo)])
+        } else if (eligiendo < plan.length) {
+            // Siempre contra el de la rutina: cambiar dos veces y volver
+            // atras deja el original, no el del medio.
+            setCambios(prev => ({ ...prev, [eligiendo]: reemplazoDe(plan[eligiendo], ex, ultimo) }))
+        } else {
+            const i = eligiendo - plan.length
+            setAgregados(prev => prev.map((x, k) => (k === i ? ejercicioSumado(ex, ultimo) : x)))
+        }
+    }
+
+    // Solo se ofrece sin series anotadas: no hay nada hecho que perder.
+    const deshacerCambio = (index) => {
+        if (index < plan.length) {
+            setCambios(prev => { const { [index]: _x, ...resto } = prev; return resto })
+            return
+        }
+        setAgregados(prev => prev.filter((_, k) => k !== index - plan.length))
+        setCount(prev => sinIndice(prev, index))
+        setRegistros(prev => sinIndice(prev, index))
+        setParciales(prev => sinIndice(prev, index))
+    }
 
     /* ---------- Vincular con el catalogo ---------- */
     const [vinculando, setVinculando] = useState(null)
@@ -280,7 +325,7 @@ export const SeeRoutine = () => {
             })
             if (!r.ok) return
             const actualizado = await r.json()
-            setExercises(prev => prev.map((x, i) => (i === index
+            setPlan(prev => prev.map((x, i) => (i === index
                 ? { ...x, exerciseId: actualizado.exerciseId, exercise: actualizado.exercise }
                 : x)))
             // Si ya estaba registrado, que el resumen tambien tenga la imagen.
@@ -371,7 +416,7 @@ export const SeeRoutine = () => {
             .then(r => (r.ok ? r.json() : null))
             .then(actual => {
                 if (actual && firmaDe(actual.routineExercise || []) === firma) {
-                    setExercises(actual.routineExercise)
+                    setPlan(actual.routineExercise)
                 }
             })
             .catch(err => console.error('Error actualizando la rutina:', err))
@@ -585,6 +630,8 @@ export const SeeRoutine = () => {
                     ultimos={ultimos}
                     registros={registros}
                     onVincular={setVinculando}
+                    onCambiar={setEligiendo}
+                    onDeshacerCambio={deshacerCambio}
                 />
             )}
 
@@ -597,7 +644,7 @@ export const SeeRoutine = () => {
                         // muestran las series que anotaste, no quedan en 0.
                         const done = isDone ? seriesHechas(registros[index]) : (count[index] || 0)
                         const total = Math.max(parseInt(e.series) || 0, done)
-                        const sugerencia = !isDone && !descartadas[index] && sugerirPeso(e, ultimos[e.name])
+                        const sugerencia = e.id && !isDone && !descartadas[index] && sugerirPeso(e, ultimos[e.name])
 
                         return (
                             <li key={index}
@@ -660,6 +707,10 @@ export const SeeRoutine = () => {
                                                 <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} unidadPlan={e.unit} />
                                             </div>
                                         )}
+                                        <div className='mt-1'>
+                                            <CambioDeHoy ejercicio={e}
+                                                onDeshacer={done === 0 && !isDone ? () => deshacerCambio(index) : null} />
+                                        </div>
                                         {/* La vez pasada pudiste mas: subir el plan con un toque. */}
                                         {sugerencia && (
                                             <div className='mt-2 flex items-center gap-2 flex-wrap'>
@@ -715,6 +766,17 @@ export const SeeRoutine = () => {
                                     </div>
 
                                     <div className='flex items-center gap-2 shrink-0'>
+                                    {/* Maquina ocupada: otro ejercicio, solo por hoy. */}
+                                    {done === 0 && !isDone && (
+                                        <button
+                                            type='button'
+                                            onClick={() => setEligiendo(index)}
+                                            className='flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium
+                                              border border-line text-ink-muted hover:text-ink hover:bg-sunken transition'
+                                        >
+                                            <ArrowLeftRight size={16} /> {t('swap.change')}
+                                        </button>
+                                    )}
                                     {done > 0 && (
                                         <button
                                             type='button'
@@ -757,6 +819,17 @@ export const SeeRoutine = () => {
             ) : exercises.length === 0 ? (
                 <p className="text-center text-ink-muted py-12">{t('train.noData')}</p>
             ) : null}
+
+            {exercises.length > 0 && (
+                <button
+                    type="button"
+                    onClick={() => setEligiendo('sumar')}
+                    className="w-full flex items-center justify-center gap-2 mt-3 px-4 py-3 rounded-xl text-sm font-medium
+                        border border-dashed border-line text-ink-muted hover:text-ink hover:border-ink-muted transition"
+                >
+                    <Plus size={16} /> {t('swap.add')}
+                </button>
+            )}
 
             {/* Cerrar el entrenamiento. Siempre disponible: podes terminar
                 aunque no hayas completado todo, y se destaca cuando si lo
@@ -816,6 +889,20 @@ export const SeeRoutine = () => {
                 initialSearch={vinculando !== null ? exercises[vinculando]?.name : ''}
                 onClose={() => setVinculando(null)}
                 onSelect={vincular}
+            />
+
+            <ExercisePicker
+                open={eligiendo !== null}
+                titulo={aCambiar ? t('swap.title', { nombre: aCambiar.name }) : t('swap.add')}
+                ayuda={t('swap.onlyToday')}
+                // Sin musculo conocido (escrito a mano) se busca por el nombre.
+                initialSearch={aCambiar && !aCambiar.exercise?.primaryMuscle ? aCambiar.name : ''}
+                initialMuscle={aCambiar?.exercise?.primaryMuscle || ''}
+                parecidoA={aCambiar?.name || ''}
+                excluir={exercises.map(x => x.exerciseId).filter(Boolean)}
+                permitirTexto
+                onClose={cerrarSelector}
+                onSelect={elegirDeHoy}
             />
         </div>
     )

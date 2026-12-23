@@ -12,6 +12,7 @@
 */
 
 import { formatSets } from '../../services/format'
+import { esCorporal } from './equipo'
 
 export const esNumerico = (w) =>
     String(w ?? '').trim() === '' || /^\d+([.,]\d+)?$/.test(String(w).trim())
@@ -145,9 +146,12 @@ export const repsIniciales = (repetitions) => {
   Ejercicio sin peso: el plan no tiene peso (fondos, flexiones, dominadas).
   Ahi no se piden kg ni la unidad de la maquina: lo que importa son las
   repeticiones. Si igual anotas un peso (lastre), vuelve a ser con peso.
+
+  conPeso: el catalogo dice que es una maquina, barra o mancuernas. Sin peso
+  en el plan solo falta anotarlo, no es un ejercicio con el cuerpo.
 */
 export const sinPeso = (fila) =>
-    String(fila.pesoPlan ?? '').trim() === '' && fila.series.every(s => String(s.peso ?? '').trim() === '')
+    !fila.conPeso && String(fila.pesoPlan ?? '').trim() === '' && fila.series.every(s => String(s.peso ?? '').trim() === '')
 
 /*
   Fila nueva a partir del ejercicio de la rutina.
@@ -177,6 +181,7 @@ export const filaDesdePlan = (ejercicio, contador = 0, ultimo = null) => {
         exerciseId: ejercicio.exerciseId ?? null,
         slug: ejercicio.exercise?.slug ?? null,
         pesoPlan: peso,
+        conPeso: Boolean(ejercicio.exercise?.equipment) && !esCorporal(ejercicio.exercise.equipment),
         unidad: unidadUsada,
         plannedSets: plan,
         repetitions: String(ejercicio.repetitions ?? ''),

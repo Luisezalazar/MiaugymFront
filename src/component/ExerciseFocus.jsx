@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, ChevronRight, Minus, Pencil } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Minus, Pencil } from 'lucide-react'
 import { ExerciseFrame } from './ExerciseFrame'
 import { formatWeight } from '../services/format'
 import { resumenSeries, seriesHechas } from './workout/setsModel'
 import { SinIlustracion } from './ExerciseArt'
 import { useLang } from '../context/language'
 import { LastTime } from './LastTime'
+import { CambioDeHoy } from './workout/CambioDeHoy'
 
 /*
   Vista de enfoque: un ejercicio por pantalla.
@@ -45,10 +46,14 @@ export const ExerciseFocus = ({
     ultimos = {},
     registros = {},
     onVincular,
+    onCambiar,
+    onDeshacerCambio,
 }) => {
     const scroller = useRef(null)
     const { t } = useLang()
-    const [active, setActive] = useState(0)
+    const [posicion, setActive] = useState(0)
+    // Al quitar el ultimo ejercicio la posicion puede quedar pasada del final.
+    const active = Math.min(posicion, exercises.length - 1)
     // Evita que el auto-avance se dispare de nuevo por el mismo ejercicio.
     const yaAvanzado = useRef({})
 
@@ -65,6 +70,15 @@ export const ExerciseFocus = ({
         const i = Math.round(cont.scrollLeft / cont.clientWidth)
         if (i !== active) setActive(i)
     }
+
+    // Al sumar un ejercicio, que queda ultimo, se va hasta el.
+    const cantidad = useRef(exercises.length)
+    useEffect(() => {
+        const sumo = exercises.length > cantidad.current
+        cantidad.current = exercises.length
+        const cont = scroller.current
+        if (sumo && cont) cont.scrollTo({ left: cont.clientWidth * (exercises.length - 1), behavior: 'smooth' })
+    }, [exercises.length])
 
     // Al terminar un ejercicio, pasa al siguiente.
     useEffect(() => {
@@ -176,6 +190,10 @@ export const ExerciseFocus = ({
                                             <LastTime registro={ultimos[e.name]} pesoPlaneado={e.weight} unidadPlan={e.unit} size="lg" />
                                         )}
                                     </div>
+                                    <div className="flex justify-center mt-1.5">
+                                        <CambioDeHoy ejercicio={e}
+                                            onDeshacer={done === 0 && !isDone ? () => onDeshacerCambio(index) : null} />
+                                    </div>
                                 </div>
 
                                 {/* Progreso de series, grande para leer de reojo */}
@@ -224,6 +242,17 @@ export const ExerciseFocus = ({
                                         <Check size={22} />
                                     </button>
                                 </div>
+
+                                {onCambiar && done === 0 && !isDone && (
+                                    <button
+                                        type="button"
+                                        onClick={() => onCambiar(index)}
+                                        className="flex items-center gap-1.5 px-3 py-2 -my-2 rounded-lg text-sm font-medium
+                                            text-ink-muted hover:text-ink hover:bg-sunken transition"
+                                    >
+                                        <ArrowLeftRight size={16} /> {t('swap.change')}
+                                    </button>
+                                )}
                             </div>
                         </section>
                     )

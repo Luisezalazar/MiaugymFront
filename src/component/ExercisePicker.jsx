@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Search, X, Loader2, PersonStanding, Sparkles } from 'lucide-react'
+import { Search, X, Loader2, PersonStanding, Sparkles, PenLine } from 'lucide-react'
 import { useAuth } from '../context/auth'
 import { ExerciseFrame } from './ExerciseFrame'
 import { useLang } from '../context/language'
@@ -39,7 +39,19 @@ const Resultado = ({ ex, lang, onElegir }) => (
     </li>
 )
 
-export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) => {
+/*
+  Para cambiar un ejercicio en pleno entrenamiento:
+    - initialMuscle: abre ya filtrado por la zona de ese musculo (el remo es
+      Back y el jalon Lats: se reemplazan entre si), sin teclado.
+    - parecidoA: nombre del que se cambia; arriba van los del mismo movimiento.
+    - excluir: ids que no tiene sentido ofrecer (los que ya estan hoy).
+    - permitirTexto: deja usar lo escrito aunque no este en el catalogo, que
+      sin senal es la unica salida.
+*/
+export const ExercisePicker = ({
+    open, onClose, onSelect, initialSearch = '', initialMuscle = '',
+    parecidoA = '', excluir = null, permitirTexto = false, titulo = '', ayuda = '',
+}) => {
     const { getToken } = useAuth()
     const { t, lang } = useLang()
 
@@ -51,6 +63,12 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
     const [exercises, setExercises] = useState([])
     const [filters, setFilters] = useState({ muscles: [], equipment: [] })
     const [loading, setLoading] = useState(false)
+    // El pedido no llego al servidor: no es lo mismo que "sin resultados".
+    const [sinRed, setSinRed] = useState(false)
+    const [recomendados, setRecomendados] = useState([])
+    // Zona del musculo pedido; null si no esta en la figura (ahi se filtra por
+    // el musculo a secas).
+    const zona = Object.keys(REGIONES).find(k => REGIONES[k].muscles.includes(initialMuscle)) ?? null
 
     // Los filtros se piden una sola vez al abrir.
     useEffect(() => {
@@ -71,10 +89,28 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
     useEffect(() => {
         if (!open) return
         setSearch(initialSearch || '')
-        setMuscle('')
-        setRegion(null)
+        setMuscle(zona ? '' : initialMuscle)
+        setRegion(zona)
         setEquipment('')
-    }, [open, initialSearch])
+    }, [open, initialSearch, initialMuscle, zona])
+
+    // El mismo movimiento con otro equipo, para ofrecerlo primero.
+    useEffect(() => {
+        setRecomendados([])
+        if (!open || !parecidoA || !initialMuscle) return
+        const token = getToken()
+        if (!token) return
+        let vigente = true
+        const musculos = zona ? REGIONES[zona].muscles.join(',') : initialMuscle
+        const params = new URLSearchParams({ search: parecidoA, muscle: musculos, limit: '9', lang })
+        fetch(`${BASE_URL}/exercise/getExercises?${params}`, {
+            headers: { Authorization: `Bearer ${token}` },
+        })
+            .then(r => r.ok ? r.json() : [])
+            .then(d => vigente && setRecomendados(Array.isArray(d) ? d : []))
+            .catch(err => console.error('Error buscando parecidos:', err))
+        return () => { vigente = false }
+    }, [open, parecidoA, initialMuscle, zona, lang, getToken])
 
     // Busqueda con debounce: no dispara una peticion por tecla.
     useEffect(() => {
@@ -96,9 +132,10 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
                 headers: { Authorization: `Bearer ${token}` },
             })
                 .then(r => r.ok ? r.json() : [])
-                .then(d => setExercises(Array.isArray(d) ? d : []))
+                .then(d => { setExercises(Array.isArray(d) ? d : []); setSinRed(false) })
                 .catch(err => {
                     console.error('Error buscando ejercicios:', err)
+                    setSinRed(true)
                     setExercises([])
                 })
                 .finally(() => setLoading(false))
@@ -126,6 +163,29 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
 
     const directos = exercises.filter(e => e.match !== 'similar')
     const parecidos = exercises.filter(e => e.match === 'similar')
+
+    // Recien abierto para cambiar un ejercicio: parecidos primero y despues el
+    // resto del musculo. Apenas buscas o filtras, es la busqueda de siempre.
+    const sugiriendo = Boolean(initialMuscle) && !search.trim() && !equipment
+        && region === zona && muscle === (zona ? '' : initialMuscle)
+    const ofrecible = (e) => !excluir?.includes(e.id)
+    const primeros = sugiriendo ? recomendados.filter(ofrecible) : []
+    const resto = sugiriendo
+        ? directos.filter(e => ofrecible(e) && !primeros.some(p => p.id === e.id))
+        : directos
+    const cantidad = primeros.length + resto.length + parecidos.length
+    const texto = search.trim()
+    const usarTexto = permitirTexto && texto && (
+        <button
+            type="button"
+            onClick={() => { onSelect({ id: null, name: texto.slice(0, 200) }); onClose() }}
+            className="w-full flex items-center gap-2 mt-3 p-3 rounded-xl text-left text-sm font-medium
+                border border-dashed border-line text-ink-muted hover:text-ink hover:border-accent transition"
+        >
+            <PenLine size={16} className="shrink-0" />
+            <span className="min-w-0 break-words">{t('catalog.useTyped', { texto })}</span>
+        </button>
+    )
     const elegir = (ex) => { onSelect({ ...ex, name: (lang === 'es' && ex.nameEs) || ex.name }); onClose() }
 
     if (!open) return null
@@ -141,14 +201,14 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
                 aria-modal="true"
-                aria-label={t('catalog.title')}
+                aria-label={titulo || t('catalog.title')}
             >
                 {/* Encabezado */}
                 <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
-                    <div>
-                        <h2 className="text-lg font-display text-ink">{t('catalog.title')}</h2>
+                    <div className="min-w-0">
+                        <h2 className="text-lg font-display text-ink">{titulo || t('catalog.title')}</h2>
                         <p className="text-sm text-ink-muted mt-0.5">
-                            {loading ? t('catalog.searching') : `${exercises.length} ${exercises.length === 1 ? t('catalog.result') : t('catalog.results')}`}
+                            {ayuda || (loading ? t('catalog.searching') : `${cantidad} ${cantidad === 1 ? t('catalog.result') : t('catalog.results')}`)}
                         </p>
                     </div>
                     <button
@@ -169,7 +229,8 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder={t('catalog.search')}
-                            autoFocus
+                            // Con el musculo ya elegido, el teclado taparia la lista.
+                            autoFocus={!initialMuscle}
                             className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-sunken border border-line text-ink
                                 placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent
                                 focus:border-accent transition"
@@ -225,22 +286,42 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
                             <p className="text-center text-sm text-ink-muted mb-4">{t('body.hint')}</p>
                             <BodyMap seleccion={region} onElegir={setRegion} />
                         </div>
-                    ) : loading && exercises.length === 0 ? (
+                    ) : loading && cantidad === 0 ? (
                         <div className="flex items-center justify-center gap-2 py-16 text-ink-muted">
                             <Loader2 size={18} className="animate-spin" />
                             <span className="text-sm">{t('catalog.searching')}</span>
                         </div>
-                    ) : exercises.length === 0 ? (
-                        <div className="text-center py-16">
-                            <p className="text-ink font-medium">{t('catalog.noResults')}</p>
-                            <p className="text-sm text-ink-muted mt-1">
-                                {hayFiltros ? t('catalog.tryOther') : t('catalog.empty')}
-                            </p>
-                        </div>
+                    ) : cantidad === 0 ? (
+                        <>
+                            <div className="text-center py-12">
+                                <p className="text-ink font-medium">{t(sinRed ? 'catalog.offline' : 'catalog.noResults')}</p>
+                                <p className="text-sm text-ink-muted mt-1">
+                                    {sinRed
+                                        ? t(permitirTexto ? 'catalog.offlineType' : 'catalog.offlineHint')
+                                        : hayFiltros ? t('catalog.tryOther') : t('catalog.empty')}
+                                </p>
+                            </div>
+                            {usarTexto}
+                        </>
                     ) : (
                         <>
+                            {primeros.length > 0 && (
+                                <>
+                                    <h3 className="flex items-center gap-1.5 mb-2 text-xs font-semibold uppercase tracking-wider text-ink-faint">
+                                        <Sparkles size={14} /> {t('catalog.similar')}
+                                    </h3>
+                                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-5">
+                                        {primeros.map((ex) => <Resultado key={ex.id} ex={ex} lang={lang} onElegir={elegir} />)}
+                                    </ul>
+                                    {resto.length > 0 && (
+                                        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-faint">
+                                            {t('catalog.sameMuscle')}
+                                        </h3>
+                                    )}
+                                </>
+                            )}
                             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                {directos.map((ex) => <Resultado key={ex.id} ex={ex} lang={lang} onElegir={elegir} />)}
+                                {resto.map((ex) => <Resultado key={ex.id} ex={ex} lang={lang} onElegir={elegir} />)}
                             </ul>
 
                             {/* Mismo movimiento con otro equipo o angulo */}
@@ -254,6 +335,7 @@ export const ExercisePicker = ({ open, onClose, onSelect, initialSearch = '' }) 
                                     </ul>
                                 </>
                             )}
+                            {usarTexto}
                         </>
                     )}
                 </div>
