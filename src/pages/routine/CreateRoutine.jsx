@@ -1,317 +1,173 @@
-import { BookOpen, Plus, Trash, X } from 'lucide-react';
-import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react'
+import { AlertCircle, ArrowLeft, ArrowRight, Check } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { REGIONES } from '../../component/bodyRegions'
 import { useAuth } from '../../context/auth'
-import { ExercisePicker } from '../../component/ExercisePicker'
-import { ExerciseNameInput } from '../../component/ExerciseNameInput'
-import { esCorporal, enfocar } from '../../component/workout/equipo'
-
-// Ejercicio con el propio cuerpo y sin lastre escrito: no se muestran los kg.
-const sinKg = (ejercicio) => esCorporal(ejercicio.equipment) && !String(ejercicio.weight ?? '').trim()
-import { ExerciseFrame } from '../../component/ExerciseFrame'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
+import { atajoDe, valoresPara } from '../../services/armarRutina'
+import { esquemaPara } from '../../services/planEntrenamiento'
+import { mayuscula } from '../home/inicio'
+import { PasoAjustes } from './crear/PasoAjustes'
+import { PasoEjercicios } from './crear/PasoEjercicios'
+import { PasoMusculos } from './crear/PasoMusculos'
 
+/*
+  Crear una rutina en tres pasos: musculos, ejercicios y ajustes. Para cambiar
+  una que ya existe esta EditRoutine, con todo en una pantalla.
+
+  El paso va en la URL para que "atras" del celular vuelva un paso y no pierda
+  la rutina; lo elegido queda en esta pestaña por si se recarga.
+*/
+
+const PASOS = 3
+const VACIA = { zonas: [], nombre: null, elegidos: [], descanso: null }
+
+const leer = (clave) => {
+    try { return { ...VACIA, ...JSON.parse(sessionStorage.getItem(clave)) } } catch { return VACIA }
+}
 
 export const CreateRoutine = () => {
+    const { user, perfil, authFetch } = useAuth()
+    const { t, lang } = useLang()
+    const navigate = useNavigate()
+    const [params, setParams] = useSearchParams()
 
-  const [nameRoutine, setNameRoutine] = useState("")
-  const [exercises, setExercises] = useState([
-    { name: "", weight: "", series: "", repetitions: "", exerciseId: null, slug: null }
-  ]);
-  const [loading, setLoading] = useState(false)
+    const clave = `miaugym.nuevaRutina.${user?.id ?? ''}`
+    const [rutina, setRutina] = useState(() => leer(clave))
+    const [guardando, setGuardando] = useState(false)
+    const [error, setError] = useState('')
 
-  // Indice de la fila que abrio el catalogo (null = cerrado)
-  const [pickerFor, setPickerFor] = useState(null)
+    const { zonas, elegidos } = rutina
+    const esquema = esquemaPara(perfil?.fitnessGoal, perfil?.experience)
+    const descanso = rutina.descanso ?? esquema.descanso
+    const cambiar = useCallback((cambio) => setRutina(r => ({ ...r, ...(typeof cambio === 'function' ? cambio(r) : cambio) })), [])
 
-  const [useTimer, setUseTimer] = useState(false)
-  const [duration, setDuration] = useState(0)
+    useEffect(() => {
+        try { sessionStorage.setItem(clave, JSON.stringify(rutina)) } catch { /* sin espacio: se sigue sin guardar */ }
+    }, [clave, rutina])
 
-  //obtain user and token
-  const { user, getToken } = useAuth()
-  const { t } = useLang()
-  const navigate = useNavigate()
-
-  const handleChange = (index, field, value) => {
-    const newExercises = [...exercises]
-    newExercises[index][field] = value;
-    setExercises(newExercises);
-  }
-
-  // El cursor va directo al nombre del ejercicio nuevo.
-  const addExercise = () => {
-    setExercises([
-      ...exercises,
-      { name: "", weight: "", series: "", repetitions: "", exerciseId: null, slug: null },
-    ]);
-    enfocar(`nombre-ej-${exercises.length}`)
-  };
-
-  // Al elegir del catalogo se completa el nombre y se guarda el vinculo.
-  const pickFromCatalog = (index, exercise) => {
-    const next = [...exercises]
-    next[index] = {
-      ...next[index],
-      name: exercise.name,
-      exerciseId: exercise.id,
-      slug: exercise.slug,
-      equipment: exercise.equipment ?? null,
+    // Hasta que lo escribas, el nombre sale de los musculos: "Empuje" o "Pecho y biceps".
+    const sugerido = () => {
+        const atajo = atajoDe(zonas)
+        if (atajo) return t(`crear.kit.${atajo}`)
+        const nombres = zonas.slice(0, 3).map(z => t(REGIONES[z].key).toLowerCase())
+        return mayuscula(new Intl.ListFormat(lang, { type: 'conjunction' }).format(nombres))
     }
-    setExercises(next)
-    // Elegido el ejercicio, lo siguiente es el peso (o las series, si es
-    // con el propio cuerpo).
-    enfocar(`${esCorporal(exercise.equipment) ? 'series' : 'peso'}-ej-${index}`)
-  }
+    const nombre = rutina.nombre ?? sugerido()
 
-  // Desvincular deja el nombre escrito pero lo vuelve texto libre.
-  const unlinkExercise = (index) => {
-    const next = [...exercises]
-    next[index] = { ...next[index], exerciseId: null, slug: null, equipment: null }
-    setExercises(next)
-  }
+    // Un paso al que todavia no se puede llegar (URL vieja, recarga) baja al anterior.
+    const tope = !nombre.trim() ? 1 : elegidos.length === 0 ? 2 : 3
+    const paso = Math.min(Math.max(1, Number(params.get('paso')) || 1), tope)
+    const irA = (n) => { setError(''); setParams(n === 1 ? {} : { paso: String(n) }) }
+    useEffect(() => { window.scrollTo(0, 0) }, [paso])
 
-  const removeExercise = (index) => {
-    const newExercises = exercises.filter((_, i) => i !== index)
-    setExercises(newExercises);
-  };
-
-
-
-  const handleSubmit = async (e) => {
-
-    e.preventDefault();
-    setLoading(true);
-
-    const token = getToken();
-
-    if (!user || !token) {
-      console.error("User not found")
-      setLoading(false);
-      return
+    const agregar = (e) => cambiar(r => ({
+        elegidos: [...r.elegidos, {
+            clave: e.exerciseId ? `c${e.exerciseId}` : `m${Date.now()}`,
+            exerciseId: e.exerciseId ?? null, slug: e.slug ?? null, name: e.name, equipment: e.equipment ?? null,
+            weight: '', unit: 'kg', ...valoresPara(e, esquema),
+        }],
+    }))
+    const quitar = (id) => cambiar(r => ({ elegidos: r.elegidos.filter(x => x.clave !== id) }))
+    const alternar = (e) => {
+        const ya = elegidos.find(x => (e.clave ? x.clave === e.clave : x.exerciseId === e.exerciseId))
+        if (ya) quitar(ya.clave)
+        else agregar(e)
     }
+    const mover = (i, d) => cambiar(r => {
+        const lista = [...r.elegidos]
+        const [x] = lista.splice(i, 1)
+        lista.splice(i + d, 0, x)
+        return { elegidos: lista }
+    })
 
-    const data = {
-      name: nameRoutine,
-      personId: user.id,
-      routineExercise: exercises,
-      duration: useTimer ? duration : null
-
+    const guardar = async () => {
+        setGuardando(true)
+        setError('')
+        try {
+            const res = await authFetch(`${BASE_URL}/routine/createRoutine`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: nombre.trim(),
+                    duration: descanso || null,
+                    routineExercise: elegidos.map(({ name, exerciseId, weight, unit, series, repetitions }) =>
+                        ({ name, exerciseId, weight: weight.trim(), unit, series, repetitions: repetitions.trim() })),
+                }),
+            })
+            if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            sessionStorage.removeItem(clave)
+            navigate('/myRoutine', { replace: true })
+        } catch (e) {
+            console.error('Error creando la rutina:', e)
+            setError(t('crear.saveError'))
+            setGuardando(false)
+        }
     }
 
-    try {
-      const response = await fetch(`${BASE_URL}/routine/createRoutine`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}` 
-        },
-        body: JSON.stringify(data)
-      })
-      const result = await response.json()
-      console.log(result)
-
-      if (response.ok) {
-        setTimeout(() => {
-          setLoading(false)
-          navigate("/myRoutine")
-        }, 1000);
-      } else {
-        setLoading(false);
-        console.error("Error create routine: ", result.error)
-      }
-    }
-    catch (error) {
-      console.log("Error crearting routine: ", error)
-      setLoading(false)
+    const empezarDeCero = () => {
+        if (elegidos.length > 0 && !window.confirm(t('crear.confirmReset'))) return
+        setRutina(VACIA)
+        irA(1)
     }
 
+    const puedeSeguir = paso === 1 ? Boolean(nombre.trim()) : elegidos.length > 0
+    const empezada = zonas.length > 0 || elegidos.length > 0
 
-  }
-
-  return (
-
-    <div className='px-6 py-8'>
-      <form onSubmit={handleSubmit} className='max-w-2xl mx-auto p-6 bg-raised border border-line rounded-xl shadow-sm'>
-
-        {/* Name routine */}
-        <div className="mb-6">
-          <label className="block font-semibold mb-2 text-ink text-center">{t('form.routineName')}</label>
-          <input type="text" value={nameRoutine} onChange={(e) => setNameRoutine(e.target.value)}
-            className='campo w-full'
-            placeholder={t('form.routineNamePlaceholder')} required />
-        </div>
-
-        {/* Checkbox chronometer */}
-        <div className='mb-6 flex items-center gap-3'>
-          <input type="checkbox" checked={useTimer} onChange={(e) => setUseTimer(e.target.checked)} />
-          <label className='font-semibold text-ink'>{t('form.useTimer')}</label>
-        </div>
-
-        {/* If userTimer is true */}
-        {useTimer && (
-          <div className="mb-6">
-            <label className="block font-semibold mb-2 text-ink">{t('form.duration')}</label>
-
-            <input
-              type="text"
-              value={`${String(Math.floor(duration / 60)).padStart(2, "0")}:${String(duration % 60).padStart(2, "0")}`}
-              onChange={(e) => {
-                //Only digits
-                let raw = e.target.value.replace(/\D/g, "");
-                let digits = raw.split("");
-
-                if (digits.length > 0) {
-                  if (digits.length > 4) {
-                    digits = digits.slice(-4);
-                  }
-                }
-
-                // Ensure minimum 4 digits
-                digits = digits.join("").padStart(4, "0");
-                const mins = parseInt(digits.slice(0, -2), 10);
-                let secs = parseInt(digits.slice(-2), 10);
-                if (secs > 59) secs = 59;
-                setDuration(mins * 60 + secs);
-              }}
-              placeholder="00:00"
-              className="w-20 px-2 py-2 text-center font-semibold text-ink border rounded-lg focus:ring-2 focus:ring-primary-500"
-              inputMode="numeric"
-            />
-          </div>
-        )}
-
-
-        {/* Ejercicios: tarjetas apiladas. Antes era una tabla de 5 columnas con
-            inputs adentro, que en mobile obligaba a scrollear en horizontal
-            justo mientras cargas la rutina. */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg text-ink">{t('form.exercises')}</h2>
-            <span className="text-sm text-ink-muted tabular-nums">{exercises.length}</span>
-          </div>
-
-          {exercises.map((exercise, index) => (
-            <div key={index} className="bg-sunken border border-line rounded-xl p-4">
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
-                  {t('form.exerciseN', { n: index + 1 })}
-                </span>
-                <button type='button' onClick={() => removeExercise(index)}
-                  aria-label={t('form.removeExercise')}
-                  disabled={exercises.length === 1}
-                  className='p-1.5 rounded-md text-ink-faint hover:text-danger hover:bg-danger-soft
-                    transition disabled:opacity-40 disabled:hover:text-ink-faint disabled:hover:bg-transparent'>
-                  <Trash size={18} />
-                </button>
-              </div>
-
-              <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.name')}</label>
-
-              {exercise.slug ? (
-                /* Vinculado al catalogo: se muestra la ilustracion y el nombre fijo */
-                <div className='flex items-center gap-3 px-3 py-2 rounded-lg bg-raised border border-accent'>
-                  <ExerciseFrame slug={exercise.slug} size={40} />
-                  <span className='flex-1 min-w-0 font-medium text-ink leading-snug line-clamp-2'>{exercise.name}</span>
-                  <button type='button' onClick={() => unlinkExercise(index)}
-                    aria-label={t('form.unlink')}
-                    title={t('form.unlink')}
-                    className='p-1.5 rounded-md text-ink-faint hover:text-ink hover:bg-sunken transition'>
-                    <X size={16} />
-                  </button>
-                </div>
-              ) : (
-                /* Sin vincular: texto libre con sugerencias del catalogo,
-                   y el librito para recorrerlo entero (o por musculo). */
-                <div className='flex items-start gap-2'>
-                  <ExerciseNameInput
-                    value={exercise.name}
-                    onChange={(texto) => handleChange(index, "name", texto)}
-                    onSelect={(ex) => pickFromCatalog(index, ex)}
-                    inputId={`nombre-ej-${index}`}
-                    placeholder={t('form.namePlaceholder')}
-                    className='flex-1 min-w-0'
-                    listaClassName='-mr-[3.25rem]'
-                    required />
-                  <button type='button' onClick={() => setPickerFor(index)}
-                    className='btn btn-secondary shrink-0'>
-                    <BookOpen size={16} />
-                    <span className='hidden sm:inline'>{t('form.catalog')}</span>
-                  </button>
-                </div>
-              )}
-
-              <div className='grid grid-cols-[1.5fr_1fr_1fr] gap-2 mt-3'>
-                <div>
-                  <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.weight')}</label>
-                  <div className='relative'>
-                      <input type="text" inputMode="decimal" value={exercise.weight ?? ''}
-                          id={`peso-ej-${index}`}
-                          onChange={(e) => handleChange(index, "weight", e.target.value)}
-                          className={`campo w-full ${sinKg(exercise) ? '' : 'pr-11'}`}
-                          placeholder={sinKg(exercise) ? t('track.bodyweight') : '0'} />
-                      {/* La unidad va dentro del campo y se toca para cambiarla:
-                          hay maquinas en libras. */}
-                      {!sinKg(exercise) && (<button type='button'
-                          onClick={() => handleChange(index, "unit", exercise.unit === 'lb' ? 'kg' : 'lb')}
-                          aria-label={t('track.unit')}
-                          title={t('track.unitToggle')}
-                          className='absolute right-1.5 top-1/2 -translate-y-1/2 px-1.5 py-1 rounded-md text-xs font-semibold
-                            bg-accent-soft text-accent hover:bg-accent hover:text-on-accent transition'>
-                          {exercise.unit === 'lb' ? 'lb' : 'kg'}
-                      </button>
-                      )}
-                  </div>
-                </div>
-                <div>
-                  <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.series')}</label>
-                  <input type="number" value={exercise.series}
-                    id={`series-ej-${index}`} inputMode="numeric"
-                    onChange={(e) => handleChange(index, "series", e.target.value)} required min={1} step={1}
-                    className='campo w-full' placeholder='0' />
-                </div>
-                <div>
-                  <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.reps')}</label>
-                  <input type="text" value={exercise.repetitions}
-                    onChange={(e) => handleChange(index, "repetitions", e.target.value)}
-                    className='campo w-full' placeholder='8-10' />
-                </div>
-              </div>
+    return (
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8">
+            <div className="flex items-center justify-between gap-3 mb-2 min-h-8">
+                <span className="text-sm font-medium text-ink-muted">{t('onb.step', { i: paso, n: PASOS })}</span>
+                {empezada && (
+                    <button type="button" disabled={guardando} onClick={empezarDeCero}
+                        className="text-sm text-ink-muted hover:text-ink transition py-1.5">
+                        {t('track.startOver')}
+                    </button>
+                )}
             </div>
-          ))}
+            <div className="h-1.5 rounded-full bg-sunken overflow-hidden mb-6" aria-hidden="true">
+                <div className="h-full bg-accent transition-all duration-300" style={{ width: `${(paso / PASOS) * 100}%` }} />
+            </div>
+
+            <h1 className="font-display text-3xl leading-tight break-words">{paso === 3 ? nombre : t(`crear.title${paso}`)}</h1>
+            <p className="text-ink-muted mt-1 mb-6">{t(`crear.text${paso}`)}</p>
+
+            {paso === 1 && (
+                <PasoMusculos zonas={zonas} onZonas={(z) => cambiar({ zonas: z })}
+                    nombre={nombre} onNombre={(n) => cambiar({ nombre: n })} />
+            )}
+            {paso === 2 && <PasoEjercicios zonas={zonas} elegidos={elegidos} onAlternar={alternar} onAgregar={agregar} />}
+            {paso === 3 && (
+                <PasoAjustes elegidos={elegidos} onMover={mover} onQuitar={quitar}
+                    onCambiar={(id, c) => cambiar(r => ({ elegidos: r.elegidos.map(x => (x.clave === id ? { ...x, ...c } : x)) }))}
+                    descanso={descanso} descansoSugerido={esquema.descanso} onDescanso={(s) => cambiar({ descanso: s })} />
+            )}
+
+            {/* Siempre a mano: en el celular queda justo arriba del menu. */}
+            <div className="sticky z-30 bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:bottom-0 -mx-4 sm:-mx-6 mt-8 px-4 sm:px-6 py-3
+                bg-surface/95 backdrop-blur border-t border-line">
+                {error && (
+                    <p role="alert" className="flex items-start gap-2 mb-3 text-sm text-danger">
+                        <AlertCircle size={18} className="shrink-0 mt-px" /> {error}
+                    </p>
+                )}
+                <div className="flex items-center gap-3">
+                    {paso > 1 && (
+                        <button type="button" onClick={() => irA(paso - 1)} disabled={guardando} aria-label={t('onb.back')} className="btn btn-secondary btn-lg">
+                            <ArrowLeft size={18} /> <span className="hidden sm:inline">{t('onb.back')}</span>
+                        </button>
+                    )}
+                    <button type="button" disabled={!puedeSeguir || guardando} onClick={paso === PASOS ? guardar : () => irA(paso + 1)}
+                        className="btn btn-primary btn-lg flex-1">
+                        {paso === PASOS ? (
+                            <><Check size={18} /> {t(guardando ? 'form.creatingRoutine' : 'form.createRoutine')}</>
+                        ) : (
+                            <>{paso === 2 && elegidos.length > 0 ? t('crear.continueWith', { n: elegidos.length }) : t('onb.next')} <ArrowRight size={18} /></>
+                        )}
+                    </button>
+                </div>
+            </div>
         </div>
-
-        {/* Boton con etiqueta: antes era un "+" pelado y, peor, con texto oscuro
-            sobre fondo oscuro porque solo tenia fondo en hover. */}
-        <button type='button' onClick={addExercise}
-          className='btn btn-dashed w-full mt-3'>
-          <Plus size={18} /> {t('form.addExercise')}
-        </button>
-
-        <button type='submit'
-          className='btn btn-primary w-full mt-6'
-          disabled={loading}>
-          {loading ? t('form.creatingRoutine') : t('form.createRoutine')}
-        </button>
-
-
-
-
-      </form >
-      <ExercisePicker
-        open={pickerFor !== null}
-        onClose={() => setPickerFor(null)}
-        onSelect={(ex) => pickFromCatalog(pickerFor, ex)}
-      />
-
-      {/* Modal loading */}
-      {loading && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/50 z-50">
-          <div className="bg-raised border border-line p-8 rounded-2xl shadow-xl text-center min-w-[16rem]">
-            <p className="text-xl font-bold mb-4 text-ink">{t('form.creatingRoutine')}</p>
-            <div className="progress-track" />
-          </div>
-        </div>
-      )}
-    </div>
-  )
+    )
 }

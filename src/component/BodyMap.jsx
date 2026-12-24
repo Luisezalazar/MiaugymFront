@@ -147,7 +147,10 @@ const Figura = ({ formas, espalda, seleccion, onElegir, titulo, niveles, describ
             <svg viewBox="14 0 132 312" className="w-full max-w-[170px] h-auto" role="group" aria-label={titulo}>
                 <Silueta espalda={espalda} />
                 {Object.entries(formas).map(([id, forma]) => {
-                    const activa = seleccion === id
+                    // Con una lista se eligen varias: quien la maneja agrega o quita.
+                    const varias = Array.isArray(seleccion)
+                    const activa = varias ? seleccion.includes(id) : seleccion === id
+                    const elegir = () => onElegir(activa && !varias ? null : id)
                     const nombre = t(REGIONES[id].key)
                     const etiqueta = describir ? `${nombre}: ${describir(id)}` : nombre
                     return (
@@ -157,9 +160,9 @@ const Figura = ({ formas, espalda, seleccion, onElegir, titulo, niveles, describ
                             tabIndex={0}
                             aria-label={etiqueta}
                             aria-pressed={activa}
-                            onClick={() => onElegir(activa ? null : id)}
+                            onClick={elegir}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onElegir(activa ? null : id) }
+                                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir() }
                             }}
                             className={`cursor-pointer outline-none transition-colors stroke-[0.7]
                                 focus-visible:stroke-accent focus-visible:stroke-2
