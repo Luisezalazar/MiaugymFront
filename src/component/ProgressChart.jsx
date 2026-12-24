@@ -75,6 +75,8 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
         ? Math.abs(ultimo.peso - meta) < Math.abs(primero.peso - meta)
         : diferencia > 0
 
+    const num = (v) => (lang === 'es' ? String(v).replace('.', ',') : String(v))
+
     const fechaCorta = (iso) =>
         new Date(`${iso}T12:00:00`).toLocaleDateString(
             lang === 'es' ? 'es-AR' : 'en-US', { day: 'numeric', month: 'short' })
@@ -85,7 +87,7 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
                 viewBox={`0 0 ${ANCHO} ${ALTO}`}
                 className="w-full h-auto"
                 role="img"
-                aria-label={`${t('track.progression')}: ${primero.peso} ${u} → ${ultimo.peso} ${u}`}
+                aria-label={`${t('track.progression')}: ${num(primero.peso)} ${u} → ${num(ultimo.peso)} ${u}`}
             >
                 {/* Referencias de mínimo y máximo */}
                 {[max, min].map((v, i) => (
@@ -100,7 +102,7 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
                             textAnchor="end" fontSize="9"
                             fill="var(--color-ink-faint)"
                         >
-                            {v}
+                            {num(v)}
                         </text>
                     </g>
                 ))}
@@ -113,7 +115,7 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
                             stroke="var(--color-success)" strokeWidth="1.5" strokeDasharray="6 4"
                         />
                         <text x={ANCHO - MARGEN.right} y={y(meta) - 4} textAnchor="end" fontSize="9" fill="var(--color-success)">
-                            {t('goal.target')} {meta}
+                            {t('goal.target')} {num(meta)}
                         </text>
                     </g>
                 )}
@@ -129,7 +131,7 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
                         r={i === puntos.length - 1 ? 4 : 2.5}
                         fill="var(--color-accent)"
                     >
-                        <title>{`${fechaCorta(p.localDate)}: ${p.peso} ${u}`}</title>
+                        <title>{`${fechaCorta(p.localDate)}: ${num(p.peso)} ${u}`}</title>
                     </circle>
                 ))}
 
@@ -145,11 +147,11 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
 
             <div className="flex items-baseline justify-between mt-1 text-sm">
                 <span className="text-ink-muted tabular-nums">
-                    {primero.peso} {u} → <span className="font-semibold text-ink">{ultimo.peso} {u}</span>
+                    {num(primero.peso)} {u} → <span className="font-semibold text-ink">{num(ultimo.peso)} {u}</span>
                 </span>
                 {diferencia !== 0 && (
                     <span className={`font-medium tabular-nums ${mejora ? 'text-success' : 'text-warning'}`}>
-                        {diferencia > 0 ? '+' : ''}{Math.round(diferencia * 10) / 10} {u}
+                        {diferencia > 0 ? '+' : ''}{num(Math.round(diferencia * 10) / 10)} {u}
                     </span>
                 )}
             </div>

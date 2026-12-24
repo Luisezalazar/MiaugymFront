@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Flame, Trophy, CalendarDays, Dumbbell, Medal, BarChart3, Trash2, StickyNote, ChevronDown, Pencil, X, RotateCcw } from 'lucide-react'
+import { CalendarDays, ChevronDown, X, RotateCcw } from 'lucide-react'
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { fechaLocal, sumarDias, diaDeSemana } from '../../services/localDate'
-import { ProgressChart } from '../../component/ProgressChart'
-import { formatSets, formatWeight } from '../../services/format'
 import { MapaMusculos } from './MapaMusculos'
+import { Racha, Semana } from './Resumen'
+import { Records } from './Records'
+import { Entrenamiento } from './Entrenamiento'
+import { seriesDe } from './progreso'
 import { EditWorkout } from '../../component/workout/EditWorkout'
 
 const SEMANAS = 20   // ~5 meses: entra en una pantalla sin scroll horizontal en desktop
@@ -31,24 +33,53 @@ const construirCalendario = (hoy) => {
     return semanas
 }
 
+// La misma forma que lo que va a aparecer: la pantalla no salta al cargar.
+const Cargando = ({ texto }) => (
+    <div role="status" className="animate-pulse motion-reduce:animate-none">
+        <span className="sr-only">{texto}</span>
+        <div className="grid lg:grid-cols-5 gap-3 lg:gap-5">
+            <div className="lg:col-span-3 h-60 lg:h-72 rounded-3xl bg-raised" />
+            <div className="lg:col-span-2 h-60 lg:h-72 rounded-3xl bg-raised" />
+        </div>
+        <div className="h-96 mt-8 rounded-2xl bg-raised" />
+    </div>
+)
+
+/* Antes del primer entrenamiento: una invitacion, no una pantalla de ceros. */
+const SinEntrenar = () => {
+    const { t } = useLang()
+    return (
+        <section className="relative overflow-hidden rounded-3xl bg-accent text-on-accent p-5 sm:p-8 min-h-[17rem] flex flex-col justify-between gap-6">
+            <img src="/home-gato.webp" alt="" width="420" height="420"
+                className="absolute -top-4 -right-10 w-48 sm:right-4 sm:w-64 h-auto pointer-events-none" />
+            <div className="relative max-w-[58%]">
+                <h2 className="font-display text-3xl sm:text-4xl leading-tight">{t('prog.firstTitle')}</h2>
+                <p className="mt-2">{t('prog.firstText')}</p>
+            </div>
+            <Link to="/myRoutine" className="relative flex items-center justify-center w-full sm:max-w-64 rounded-xl px-4 py-3.5
+                font-semibold bg-on-accent text-accent transition hover:opacity-90 focus-visible:outline-on-accent">
+                {t('prog.firstButton')}
+            </Link>
+        </section>
+    )
+}
+
 export const Progress = () => {
-    const { getToken } = useAuth()
+    const { getToken, perfil } = useAuth()
     const { t, lang } = useLang()
 
     const [stats, setStats] = useState(null)
     const [sessions, setSessions] = useState([])
     const [cargando, setCargando] = useState(true)
+    const [error, setError] = useState(false)
+    // Sube con cada carga: los records vuelven a pedir su progresion.
+    const [version, setVersion] = useState(0)
     const [records, setRecords] = useState({ records: [], volumeByMuscle: [], totalVolume: 0 })
-    // Ejercicio cuyo grafico esta abierto, con su historial ya cargado.
-    const [abierto, setAbierto] = useState(null)
-    const [historial, setHistorial] = useState([])
     // Entrenamiento que se esta editando (null = ninguno).
     const [editando, setEditando] = useState(null)
     // Dia tocado en el calendario: el historial muestra solo ese dia.
     const [diaElegido, setDiaElegido] = useState(null)
-    const [mostrar, setMostrar] = useState(15)
-    // Borrar es en dos pasos dentro de la tarjeta, sin el confirm() del navegador.
-    const [confirmando, setConfirmando] = useState(null)
+    const [mostrar, setMostrar] = useState(5)
     // Lo ultimo que se borro, para poder deshacerlo un rato.
     const [borrada, setBorrada] = useState(null)
     const [restaurando, setRestaurando] = useState(false)
@@ -68,20 +99,27 @@ export const Progress = () => {
 
         const headers = { Authorization: `Bearer ${token}` }
         if (!silencioso) setCargando(true)
+        setError(false)
+        const leer = async (r) => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`)
+            return r.json()
+        }
 
         return Promise.all([
             // today va como parametro: el servidor esta en UTC y no puede
             // saber si la racha del usuario sigue viva.
-            fetch(`${BASE_URL}/session/getStats?today=${hoy}`, { headers }).then(r => r.ok ? r.json() : null),
-            fetch(`${BASE_URL}/session/getSessions?from=${sumarDias(hoy, -SEMANAS * 7)}`, { headers }).then(r => r.ok ? r.json() : []),
-            fetch(`${BASE_URL}/session/getRecords`, { headers }).then(r => r.ok ? r.json() : null),
+            fetch(`${BASE_URL}/session/getStats?today=${hoy}`, { headers }).then(leer),
+            fetch(`${BASE_URL}/session/getSessions?from=${sumarDias(hoy, -SEMANAS * 7)}`, { headers }).then(leer),
+            fetch(`${BASE_URL}/session/getRecords`, { headers }).then(leer),
         ])
             .then(([s, ses, rec]) => {
                 setStats(s)
                 setSessions(Array.isArray(ses) ? ses : [])
-                if (rec) setRecords(rec)
+                setRecords(rec)
+                setVersion(v => v + 1)
             })
-            .catch(err => console.error('Error cargando el progreso:', err))
+            // Si ya habia datos se quedan: solo se avisa cuando no hay nada para mostrar.
+            .catch(err => { console.error('Error cargando el progreso:', err); setError(true) })
             .finally(() => setCargando(false))
     }, [getToken, hoy])
 
@@ -117,8 +155,7 @@ export const Progress = () => {
     const porDia = useMemo(() => {
         const mapa = {}
         for (const s of sessions) {
-            const series = (s.logs || []).reduce((n, l) => n + (l.completedSets || 0), 0)
-            mapa[s.localDate] = (mapa[s.localDate] || 0) + series
+            mapa[s.localDate] = (mapa[s.localDate] || 0) + seriesDe(s)
         }
         return mapa
     }, [sessions])
@@ -127,23 +164,6 @@ export const Progress = () => {
     const cambiados = useMemo(
         () => new Map((stats?.cambios || []).filter(c => c.date <= hoy && c.date >= semanas[0][0]).map(c => [c.date, c])),
         [stats, hoy, semanas])
-
-    /* Abre el grafico de un ejercicio, pidiendo su historial una sola vez. */
-    const verProgresion = async (nombre) => {
-        if (abierto === nombre) { setAbierto(null); return }
-        setAbierto(nombre)
-        setHistorial([])
-        const token = getToken()
-        if (!token) return
-        try {
-            const r = await fetch(
-                `${BASE_URL}/session/getExerciseHistory?name=${encodeURIComponent(nombre)}`,
-                { headers: { Authorization: `Bearer ${token}` } })
-            setHistorial(r.ok ? await r.json() : [])
-        } catch (err) {
-            console.error('Error cargando la progresion:', err)
-        }
-    }
 
     const borrarSesion = async (sesion) => {
         const token = getToken()
@@ -156,7 +176,6 @@ export const Progress = () => {
             if (!r.ok) return
             // Se saca ya de la lista y se recarga el resto: borrar una sesion
             // mueve racha, puntos y volumen.
-            setConfirmando(null)
             setSessions(prev => prev.filter(x => x.id !== sesion.id))
             setBorrada(sesion)
             await cargar({ silencioso: true })
@@ -200,7 +219,6 @@ export const Progress = () => {
 
     const elegirDia = (dia) => {
         setDiaElegido(actual => (actual === dia ? null : dia))
-        setConfirmando(null)
         // En el celular el historial queda abajo: se lleva la vista hasta ahi.
         requestAnimationFrame(() => historialRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     }
@@ -219,73 +237,50 @@ export const Progress = () => {
         return 'bg-accent'
     }
 
-    const tarjetas = [
-        { icon: Flame, valor: stats?.rachaActual ?? 0, etiqueta: t('track.currentStreak'), destacada: true },
-        { icon: Trophy, valor: stats?.rachaMaxima ?? 0, etiqueta: t('track.bestStreak') },
-        { icon: CalendarDays, valor: stats?.diasEntrenados ?? 0, etiqueta: t('track.daysTrained') },
-        { icon: Dumbbell, valor: stats?.seriesTotales ?? 0, etiqueta: t('track.totalSets') },
+    const n = (v) => v.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')
+    const totales = stats && [
+        { valor: n(stats.diasEntrenados), etiqueta: t('track.daysTrained') },
+        { valor: n(stats.seriesTotales), etiqueta: t('track.totalSets') },
+        { valor: `${n(records.totalVolume)} kg`, etiqueta: t('track.totalVolume') },
+        // Los puntos son decorativos: miden constancia, no desbloquean nada
+        { valor: n(stats.puntos), etiqueta: t('prog.points') },
     ]
 
     return (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-10">
+            <h1 className="font-display text-3xl sm:text-4xl leading-tight mb-4 sm:mb-6">{t('track.title')}</h1>
 
-            <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-                <div>
-                    <h1 className="text-2xl sm:text-3xl font-display">{t('track.title')}</h1>
-                    <p className="text-sm text-ink-muted mt-1">{t('track.subtitle')}</p>
-                </div>
-
-                {/* Los puntos son decorativos: miden constancia, no desbloquean nada */}
-                <div className="text-right">
-                    <div className="text-3xl font-display text-ink">
-                        {stats?.puntos ?? 0}
+            {cargando ? <Cargando texto={t('auth.loading')} /> : !stats ? (
+                error && (
+                    <div className="rounded-3xl bg-raised border border-line p-5 sm:p-7">
+                        <h2 className="font-display text-2xl">{t('prog.error')}</h2>
+                        <p className="text-ink-muted mt-1.5 mb-5">{t('home.errorText')}</p>
+                        <button type="button" onClick={() => cargar()} className="btn btn-primary">
+                            <RotateCcw size={18} /> {t('home.retry')}
+                        </button>
                     </div>
-                    <div className="text-xs text-ink-muted">{t('track.points')}</div>
-                </div>
-            </div>
-
-            {/* Resumen */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {tarjetas.map((tarjeta) => {
-                    const { valor, etiqueta, destacada } = tarjeta
-                    // Como variable (no parametro destructurado) queda cubierta
-                    // por el varsIgnorePattern '^[A-Z_]', porque ESLint no ve
-                    // el uso dentro de JSX.
-                    const Icono = tarjeta.icon
-                    return (
-                    <div key={etiqueta}
-                        className={`rounded-xl p-4 border
-                            ${destacada && valor > 0 ? 'bg-streak-soft border-transparent' : 'bg-raised border-line'}`}>
-                        <Icono size={18} className={destacada && valor > 0 ? 'text-streak' : 'text-ink-faint'} />
-                        <div className="text-2xl font-display mt-2 text-ink">{valor}</div>
-                        <div className="text-xs text-ink-muted mt-0.5">{etiqueta}</div>
-                    </div>
-                    )
-                })}
-            </div>
-
-            {stats && !stats.entrenoHoy && stats.rachaActual > 0 && (
-                stats.hoyDescanso ? (
-                    <p className="mt-4 text-sm text-ink-muted flex items-center gap-2">
-                        <Flame size={16} className="shrink-0 text-streak" />
-                        {t('track.restDay', { n: stats.rachaActual })}
-                    </p>
-                ) : (
-                    <p className="mt-4 text-sm text-streak flex items-center gap-2">
-                        <Flame size={16} className="shrink-0" />
-                        {t('track.keepStreak', { n: stats.rachaActual })}
-                    </p>
                 )
-            )}
+            ) : stats.sesiones === 0 ? <SinEntrenar /> : (
+            <>
+            <div className="grid lg:grid-cols-5 gap-3 lg:gap-5">
+                <div className="lg:col-span-3 grid"><Racha stats={stats} /></div>
+                <div className="lg:col-span-2 grid">
+                    <Semana sesiones={sessions} hoy={hoy}
+                        porSemana={perfil?.trainingWeekdays?.length || perfil?.trainingDays} />
+                </div>
+            </div>
 
             <MapaMusculos sesiones={sessions} hoy={hoy} />
+
+            {records.records.length > 0 && <Records key={version} records={records.records} sesiones={sessions} />}
 
             {/* Calendario */}
             <section className="mt-8">
                 <h2 className="font-display text-lg text-ink mb-3">{t('track.calendar')}</h2>
-                <div className="bg-raised border border-line rounded-xl p-4">
+                <div className="grid lg:grid-cols-[auto_minmax(0,1fr)] gap-3 lg:gap-5">
+                <div className="bg-raised border border-line rounded-2xl p-4 min-w-0">
                     {/* Solo la grilla se desplaza: la leyenda queda fija y legible. */}
-                    <div ref={calendarioRef} className="overflow-x-auto p-0.5 -m-0.5">
+                    <div ref={calendarioRef} className="overflow-x-auto p-0.5 pb-3 -m-0.5">
                     <div className="flex gap-1 min-w-min">
                         {semanas.map((semana, i) => (
                             <div key={i} className="flex flex-col gap-1">
@@ -336,93 +331,43 @@ export const Progress = () => {
                             </span>
                         )}
                     </div>
-                    <p className="mt-2 text-xs text-ink-faint">{t('track.calendarHint')}</p>
+                    <p className="mt-2 text-xs text-ink-muted">{t('track.calendarHint')}</p>
+                </div>
+                <dl className="grid grid-cols-2 gap-px bg-line border border-line rounded-2xl overflow-hidden">
+                    {totales.map(({ valor, etiqueta }) => (
+                        <div key={etiqueta} className="bg-raised p-4 flex flex-col-reverse justify-center">
+                            <dt className="text-sm text-ink-muted">{etiqueta}</dt>
+                            <dd className="font-display text-2xl tabular-nums break-words">{valor}</dd>
+                        </div>
+                    ))}
+                </dl>
                 </div>
             </section>
 
-            {/* Récords y volumen por músculo */}
-            {records.records.length > 0 && (
-                <section className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-4">
-
-                    <div>
-                        <h2 className="font-display text-lg text-ink mb-3 flex items-center gap-2">
-                            <Medal size={18} className="text-ink-muted" /> {t('track.records')}
-                        </h2>
-                        <ul className="space-y-2">
-                            {records.records.slice(0, 8).map((r) => (
-                                <li key={r.name} className="bg-raised border border-line rounded-xl overflow-hidden">
-                                    <button
-                                        type="button"
-                                        onClick={() => verProgresion(r.name)}
-                                        aria-expanded={abierto === r.name}
-                                        className="w-full flex items-center justify-between gap-3 p-3 text-left
-                                            hover:bg-sunken transition"
-                                    >
-                                        <div className="min-w-0">
-                                            <div className="font-medium text-ink truncate">{r.name}</div>
-                                            <div className="text-xs text-ink-faint mt-0.5">
-                                                {new Date(`${r.localDate}T12:00:00`).toLocaleDateString(
-                                                    lang === 'es' ? 'es-AR' : 'en-US',
-                                                    { day: 'numeric', month: 'short', year: 'numeric' })}
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2 shrink-0">
-                                            <span className="text-lg font-display text-ink">
-                                                {formatWeight(String(r.weight).replace('.', ','), r.unit)}
-                                            </span>
-                                            <ChevronDown size={16}
-                                                className={`text-ink-faint transition ${abierto === r.name ? 'rotate-180' : ''}`} />
-                                        </div>
-                                    </button>
-
-                                    {abierto === r.name && (
-                                        <div className="px-3 pb-3 pt-1 border-t border-line">
-                                            <ProgressChart datos={historial} />
-                                        </div>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-
-                    <div>
-                        <h2 className="font-display text-lg text-ink mb-3 flex items-center gap-2">
-                            <BarChart3 size={18} className="text-ink-muted" /> {t('track.volumeByMuscle')}
-                        </h2>
-                        <div className="bg-raised border border-line rounded-xl p-4">
-                            <div className="text-xs text-ink-muted mb-3">
-                                {t('track.totalVolume')}:{' '}
-                                <span className="font-semibold text-ink tabular-nums">
-                                    {records.totalVolume.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')} kg
-                                </span>
-                            </div>
-                            <ul className="space-y-2.5">
-                                {records.volumeByMuscle.slice(0, 8).map((m) => {
-                                    const mayor = records.volumeByMuscle[0]?.volume || 1
-                                    const etiqueta = m.muscle
-                                        ? (lang === 'es' ? m.muscleEs : m.muscle)
-                                        : t('track.unclassified')
-                                    return (
-                                        <li key={m.muscle || 'sin'}>
-                                            <div className="flex justify-between gap-3 text-sm mb-1">
-                                                <span className="text-ink-muted truncate">{etiqueta}</span>
-                                                <span className="text-ink-faint shrink-0 tabular-nums">
-                                                    {m.volume.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')}
-                                                </span>
-                                            </div>
-                                            {/* La barra se escala contra el músculo más trabajado:
-                                                lo que importa es el desbalance relativo. */}
-                                            <div className="h-2 w-full bg-sunken rounded-full overflow-hidden">
-                                                <div className="h-full bg-accent rounded-full transition-all"
-                                                    style={{ width: `${Math.max(3, (m.volume / mayor) * 100)}%` }} />
-                                            </div>
-                                        </li>
-                                    )
-                                })}
-                            </ul>
-                        </div>
-                    </div>
-                </section>
+            {/* De siempre, no de la semana: queda a mano pero cerrado. */}
+            {records.volumeByMuscle.length > 0 && (
+                <details className="group mt-3 bg-raised border border-line rounded-2xl">
+                    <summary className="flex items-center justify-between gap-3 p-4 cursor-pointer list-none font-semibold rounded-2xl [&::-webkit-details-marker]:hidden">
+                        {t('prog.volumeAllTime')}
+                        <ChevronDown size={18} className="shrink-0 text-ink-faint transition group-open:rotate-180" />
+                    </summary>
+                    <ul className="px-4 pb-4 grid sm:grid-cols-2 gap-x-8 gap-y-2.5">
+                        {records.volumeByMuscle.map((m) => (
+                            <li key={m.muscle || 'sin'}>
+                                <div className="flex justify-between gap-3 text-sm mb-1">
+                                    <span>{m.muscle ? (lang === 'es' ? m.muscleEs : m.muscle) : t('track.unclassified')}</span>
+                                    <span className="text-ink-muted shrink-0 tabular-nums">{n(m.volume)} kg</span>
+                                </div>
+                                {/* La barra se escala contra el músculo más trabajado:
+                                    lo que importa es el desbalance relativo. */}
+                                <div className="h-2 w-full bg-sunken rounded-full overflow-hidden">
+                                    <div className="h-full bg-accent rounded-full"
+                                        style={{ width: `${Math.max(3, (m.volume / records.volumeByMuscle[0].volume) * 100)}%` }} />
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
             )}
 
             {/* Historial */}
@@ -443,142 +388,28 @@ export const Progress = () => {
                     )}
                 </div>
 
-                {cargando ? (
-                    <div className="space-y-2">
-                        {[0, 1, 2].map(i => (
-                            <div key={i} className="h-16 rounded-xl bg-raised border border-line animate-pulse" />
-                        ))}
-                    </div>
-                ) : sessions.length === 0 ? (
-                    <div className="flex flex-col items-center text-center py-14 px-6 border border-dashed border-line rounded-xl">
-                        <div className="p-3 rounded-full bg-sunken text-ink-muted mb-4">
-                            <Dumbbell size={28} />
-                        </div>
-                        <h3 className="text-lg font-display text-ink">{t('track.emptyTitle')}</h3>
-                        <p className="text-sm text-ink-muted mt-1.5 max-w-sm">{t('track.emptyText')}</p>
-                        <Link to="/myRoutine"
-                            className="btn btn-primary mt-6">
-                            {t('nav.myRoutine')}
-                        </Link>
-                    </div>
-                ) : (
-                    <>
                     {diaElegido && visibles.length === 0 && (
                         <p className="text-sm text-ink-muted">{t('track.dayEmpty')}</p>
                     )}
                     <ul className="space-y-2">
-                        {visibles.map((s) => {
-                            const series = (s.logs || []).reduce((n, l) => n + (l.completedSets || 0), 0)
-                            return (
-                                <li key={s.id} className="bg-raised border border-line rounded-xl p-4">
-                                    <div className="flex items-start justify-between gap-4">
-                                        <div className="min-w-0">
-                                            <div className="font-medium text-ink truncate">{s.routineName}</div>
-                                            <div className="text-xs text-ink-faint mt-0.5">
-                                                {fechaLarga(s.localDate)}
-                                            </div>
-                                        </div>
-                                        <div className="flex items-start gap-3 shrink-0">
-                                            <div className="text-right">
-                                                <div className="font-bold tabular-nums text-ink">{series}</div>
-                                                <div className="text-xs text-ink-muted">{t('track.sets')}</div>
-                                            </div>
-                                            {s.volume > 0 && (
-                                                <div className="text-right">
-                                                    <div className="font-bold tabular-nums text-ink">
-                                                        {s.volume.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')}
-                                                    </div>
-                                                    <div className="text-xs text-ink-muted">{t('track.volume')}</div>
-                                                </div>
-                                            )}
-                                            <button
-                                                type="button"
-                                                onClick={() => setEditando(s)}
-                                                aria-label={t('track.editSession')}
-                                                title={t('track.editSession')}
-                                                className="btn btn-secondary btn-icon btn-sm"
-                                            >
-                                                <Pencil size={16} />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setConfirmando(confirmando === s.id ? null : s.id)}
-                                                aria-label={t('track.deleteSession')}
-                                                title={t('track.deleteSession')}
-                                                aria-expanded={confirmando === s.id}
-                                                className={`p-2 rounded-lg border transition
-                                                    ${confirmando === s.id
-                                                        ? 'text-danger border-danger bg-danger-soft'
-                                                        : 'border-line text-ink-faint hover:text-danger hover:border-danger hover:bg-danger-soft'}`}
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {confirmando === s.id && (
-                                        <div role="alert" className="mt-3 p-3 rounded-lg bg-danger-soft border border-danger">
-                                            <p className="text-sm text-ink">{t('track.confirmDelete')}</p>
-                                            <div className="flex gap-2 mt-2.5">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => borrarSesion(s)}
-                                                    className="btn btn-danger btn-sm"
-                                                >
-                                                    <Trash2 size={15} /> {t('track.deleteConfirm')}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setConfirmando(null)}
-                                                    className="btn btn-secondary btn-sm"
-                                                >
-                                                    {t('track.cancel')}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {s.notes && (
-                                        <p className="flex items-start gap-2 mt-3 text-sm text-ink-muted">
-                                            <StickyNote size={15} className="shrink-0 mt-0.5 text-ink-faint" />
-                                            <span>{s.notes}</span>
-                                        </p>
-                                    )}
-
-                                    {s.logs?.length > 0 && (
-                                        <ul className="mt-3 pt-3 border-t border-line space-y-1">
-                                            {s.logs.map((l) => (
-                                                <li key={l.id} className="flex justify-between gap-3 text-sm">
-                                                    <span className="text-ink-muted truncate">{l.name}</span>
-                                                    <span className="text-ink-faint shrink-0 tabular-nums">
-                                                        {(() => {
-                                                            // Sin peso ni reps queda solo "3/3", sin un punto suelto.
-                                                            const detalle = l.setWeights?.length
-                                                                ? formatSets(l.setWeights, l.unit, l.setReps)
-                                                                : formatWeight(l.weight, l.unit)
-                                                            return `${detalle ? `${detalle} · ` : ''}${l.completedSets}/${l.plannedSets}`
-                                                        })()}
-                                                    </span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
-                                </li>
-                            )
-                        })}
+                        {visibles.map((s) => (
+                            // La clave cambia con el dia elegido: ahi se muestran abiertos.
+                            <Entrenamiento key={`${s.id}-${diaElegido || ''}`} sesion={s} fecha={fechaLarga(s.localDate)}
+                                abiertoAlInicio={!!diaElegido} onEditar={setEditando} onBorrar={borrarSesion} />
+                        ))}
                     </ul>
                     {!diaElegido && sessions.length > mostrar && (
                         <button
                             type="button"
-                            onClick={() => setMostrar(n => n + 15)}
+                            onClick={() => setMostrar(v => v + 10)}
                             className="btn btn-secondary mt-3 w-full"
                         >
                             {t('track.showMore')}
                         </button>
                     )}
-                    </>
-                )}
             </section>
+            </>
+            )}
 
             <EditWorkout sesion={editando} onClose={cerrarEdicion} />
 

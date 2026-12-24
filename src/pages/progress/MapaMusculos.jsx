@@ -18,7 +18,7 @@ export const MapaMusculos = ({ sesiones, hoy }) => {
     const niveles = Object.fromEntries(zonas.map(z => [z.id, nivelSemanal(z.series)]))
     const faltan = PRINCIPALES.filter(id => !niveles[id])
     const detalle = zonas.find(z => z.id === elegida)
-    const series = (n) => t(n === 1 ? 'musc.set' : 'musc.sets', { n })
+    const series = (n) => t('musc.sets', { n })
 
     const ficha = (id, n) => (
         <li key={id}>
