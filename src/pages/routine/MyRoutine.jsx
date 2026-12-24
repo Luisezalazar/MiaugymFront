@@ -131,16 +131,14 @@ export const MyRoutine = () => {
           )}
         </div>
 
-        <div className='flex items-center gap-2 shrink-0'>
+        <div className='flex flex-wrap items-center gap-2'>
           <Link to="/guide"
-            className='flex items-center gap-2 border border-line text-ink-muted hover:text-ink hover:border-accent
-              px-3 py-2.5 rounded-lg font-medium transition'>
+            className='btn btn-secondary'>
             <BookOpen size={18} />
-            <span className='hidden sm:inline'>{t('nav.guide')}</span>
+            <span>{t('nav.guide')}</span>
           </Link>
           <Link to="/createRoutine"
-            className='flex items-center gap-2 bg-accent text-on-accent hover:bg-accent-hover
-              px-4 py-2.5 rounded-lg font-semibold transition'>
+            className='btn btn-primary'>
             <Plus size={18} />
             {t('routine.create')}
           </Link>
@@ -269,8 +267,7 @@ export const MyRoutine = () => {
             {t('routine.emptyText')}
           </p>
           <Link to="/createRoutine"
-            className='mt-6 flex items-center gap-2 bg-accent text-on-accent hover:bg-accent-hover
-              px-4 py-2.5 rounded-lg font-semibold transition'>
+            className='btn btn-primary mt-6'>
             <Plus size={18} />
             {t('routine.create')}
           </Link>

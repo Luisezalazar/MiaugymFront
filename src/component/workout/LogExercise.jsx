@@ -107,8 +107,7 @@ export const LogExercise = ({
                             onClick={onQuitar}
                             aria-label={t('track.unlog')}
                             title={t('track.unlog')}
-                            className="p-3 rounded-xl border border-line text-ink-faint
-                                hover:text-danger hover:border-danger hover:bg-danger-soft transition"
+                            className="btn btn-secondary btn-icon hover:text-danger hover:border-danger hover:bg-danger-soft"
                         >
                             <Trash2 size={18} />
                         </button>
@@ -120,8 +119,7 @@ export const LogExercise = ({
                             onClick={onDeshacerSerie}
                             aria-label={t('train.undoSet')}
                             title={t('train.undoSet')}
-                            className="p-3 rounded-xl border border-line text-ink-faint
-                                hover:text-danger hover:border-danger hover:bg-danger-soft transition"
+                            className="btn btn-secondary btn-icon hover:text-danger hover:border-danger hover:bg-danger-soft"
                         >
                             <Undo2 size={18} />
                         </button>
@@ -131,8 +129,7 @@ export const LogExercise = ({
                         <button
                             type="button"
                             onClick={onGuardar}
-                            className="px-3 py-3 rounded-xl border border-line text-sm font-medium text-ink-muted
-                                hover:text-ink hover:bg-sunken transition"
+                            className="btn btn-secondary btn-lg"
                         >
                             {t('track.finishExercise')}
                         </button>
@@ -140,8 +137,7 @@ export const LogExercise = ({
                     <button
                         type="button"
                         onClick={accionPrincipal}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl
-                            font-semibold bg-accent text-on-accent hover:bg-accent-hover transition"
+                        className="btn btn-primary btn-lg flex-1"
                     >
                         <Check size={18} />
                         {serie === null

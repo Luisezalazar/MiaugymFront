@@ -58,17 +58,17 @@ export const DeleteAccountModal = ({ onClose }) => {
                 </label>
                 <input id="borrar-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password" autoFocus required
-                    className="w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink focus:outline-none focus:ring-2 focus:ring-danger transition" />
+                    className="campo w-full" />
 
                 {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
 
                 <div className="flex gap-2 mt-5">
                     <button type="button" onClick={onClose} disabled={enviando}
-                        className="px-4 py-2.5 rounded-lg border border-line text-ink-muted hover:text-ink transition">
+                        className="btn btn-secondary">
                         {t('onb.cancel')}
                     </button>
                     <button type="submit" disabled={enviando || !password}
-                        className="flex-1 px-4 py-2.5 rounded-lg font-semibold bg-danger text-white hover:opacity-90 transition disabled:opacity-60">
+                        className="btn btn-danger flex-1">
                         {enviando ? t('account.delete.deleting') : t('account.delete.confirm')}
                     </button>
                 </div>

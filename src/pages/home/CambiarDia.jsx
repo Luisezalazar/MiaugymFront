@@ -132,13 +132,12 @@ export const CambiarDia = ({ diaInicial, hoy, fijos, cambios, entrenados, onCerr
                 <div className="flex gap-2 px-5 py-4 border-t border-line">
                     {dia && actualDe(dia) && (
                         <button type="button" onClick={quitar} disabled={guardando}
-                            className="px-4 py-3 rounded-xl border border-line font-semibold text-ink-muted hover:text-ink hover:bg-sunken transition disabled:opacity-50">
+                            className="btn btn-secondary btn-lg">
                             {t('day.undo')}
                         </button>
                     )}
                     <button type="button" onClick={guardar} disabled={guardando || sinCambios}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold
-                            bg-accent text-on-accent hover:bg-accent-hover transition disabled:opacity-50">
+                        className="btn btn-primary btn-lg flex-1">
                         {guardando && <Loader2 size={18} className="animate-spin" />} {t('day.save')}
                     </button>
                 </div>

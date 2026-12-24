@@ -10,7 +10,8 @@ const fila = (en, es) => ({ en, es })
 
 export const PLANES = {
     deficit: {
-        img: '/deficit.png',
+        img: '/plato-deficit.webp',
+        plato: { veg: 50, protein: 30, carbs: 20 },
         comidas: {
             breakfast: [
                 fila(['Eggs + oats + fruit', '3 whole eggs, 25 g oats and ½ banana'], ['Huevos + avena + fruta', '3 huevos, 25 g de avena y ½ banana']),
@@ -52,7 +53,8 @@ export const PLANES = {
     },
 
     surplus: {
-        img: '/superavit.png',
+        img: '/plato-superavit.webp',
+        plato: { veg: 25, protein: 25, carbs: 50 },
         comidas: {
             breakfast: [
                 fila(['Oats with milk, banana and eggs', '80 g oats, 300 ml milk, 1 banana, 3 eggs'], ['Avena con leche, banana y huevos', '80 g de avena, 300 ml de leche, 1 banana, 3 huevos']),
@@ -94,7 +96,8 @@ export const PLANES = {
     },
 
     maintenance: {
-        img: '/maintenance.png',
+        img: '/plato-mantenimiento.webp',
+        plato: { veg: 50, protein: 25, carbs: 25 },
         comidas: {
             breakfast: [
                 fila(['Omelette with oats and fruit', '3 eggs, 30 g oats, 1 banana'], ['Omelette con avena y fruta', '3 huevos, 30 g de avena, 1 banana']),

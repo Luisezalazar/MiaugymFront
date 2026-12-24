@@ -11,9 +11,9 @@ import { diaFaltado, esDescanso, proximoEntreno } from './diasEntreno'
 import { CambiarDia } from './CambiarDia'
 
 const NUTRICION = [
-    { href: '/calculator', key: 'home.calories', img: '/home-calorias.webp' },
-    { href: '/food', key: 'home.meals', img: '/home-comidas.webp' },
-    { href: '/calculatorFoods', key: 'home.foods', img: '/home-alimentos.webp' },
+    { href: '/calculator', key: 'home.calories', img: '/nutricion-calorias.webp' },
+    { href: '/food', key: 'home.meals', img: '/nutricion-comidas.webp' },
+    { href: '/calculatorFoods', key: 'home.foods', img: '/nutricion-alimentos.webp' },
 ]
 
 // Mediodia: a medianoche, el cambio de horario puede correr la fecha un dia.
@@ -108,10 +108,10 @@ const Hoy = ({ datos, hoy, diasFijos }) => {
     if (!sigue) {
         return (
             <Aviso titulo={t('home.noRoutine')} texto={t('home.noRoutineText')}>
-                <Link to="/createRoutine" className="bg-accent text-on-accent hover:bg-accent-hover px-4 py-2.5 rounded-lg font-semibold transition">
+                <Link to="/createRoutine" className="btn btn-primary">
                     {t('home.createRoutine')}
                 </Link>
-                <Link to="/guide" className="border border-line hover:bg-sunken px-4 py-2.5 rounded-lg font-semibold transition">
+                <Link to="/guide" className="btn btn-secondary">
                     {t('nav.guide')}
                 </Link>
             </Aviso>
@@ -367,7 +367,7 @@ export const Home = () => {
             {error ? (
                 <Aviso titulo={t('home.error')} texto={t('home.errorText')}>
                     <button type="button" onClick={cargar}
-                        className="flex items-center gap-2 bg-accent text-on-accent hover:bg-accent-hover px-4 py-2.5 rounded-lg font-semibold transition">
+                        className="btn btn-primary">
                         <RotateCcw size={18} /> {t('home.retry')}
                     </button>
                 </Aviso>
@@ -388,7 +388,7 @@ export const Home = () => {
                 {NUTRICION.map(({ href, key, img }) => (
                     <Link key={href} to={href} className="group rounded-2xl">
                         <span className="block overflow-hidden rounded-2xl">
-                            <img src={img} alt="" width="560" height="464"
+                            <img src={img} alt="" width="960" height="720"
                                 className="w-full aspect-square sm:aspect-[16/10] object-cover transition duration-300
                                     group-hover:scale-105 motion-reduce:transition-none" />
                         </span>

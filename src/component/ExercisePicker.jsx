@@ -231,9 +231,7 @@ export const ExercisePicker = ({
                             placeholder={t('catalog.search')}
                             // Con el musculo ya elegido, el teclado taparia la lista.
                             autoFocus={!initialMuscle}
-                            className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-sunken border border-line text-ink
-                                placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent
-                                focus:border-accent transition"
+                            className="campo w-full pl-10 pr-3"
                         />
                     </div>
 
@@ -242,8 +240,7 @@ export const ExercisePicker = ({
                             value={muscle}
                             onChange={(e) => { setMuscle(e.target.value); setRegion(null) }}
                             aria-label={t('catalog.allMuscles')}
-                            className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-sunken border border-line text-ink text-sm
-                                focus:outline-none focus:ring-2 focus:ring-accent transition"
+                            className="campo flex-1 min-w-0 text-sm"
                         >
                             <option value="">{t('catalog.allMuscles')}</option>
                             {filters.muscles.map(m => (
@@ -255,8 +252,7 @@ export const ExercisePicker = ({
                             value={equipment}
                             onChange={(e) => setEquipment(e.target.value)}
                             aria-label={t('catalog.allEquipment')}
-                            className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-sunken border border-line text-ink text-sm
-                                focus:outline-none focus:ring-2 focus:ring-accent transition"
+                            className="campo flex-1 min-w-0 text-sm"
                         >
                             <option value="">{t('catalog.allEquipment')}</option>
                             {filters.equipment.map(e => (

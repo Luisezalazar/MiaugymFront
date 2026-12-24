@@ -242,8 +242,7 @@ export const WeightGoal = () => {
         </div>
 
         <Link to="/createGoal"
-          className="flex items-center gap-2 bg-accent text-on-accent hover:bg-accent-hover
-            px-4 py-2.5 rounded-lg font-semibold transition shrink-0">
+          className="btn btn-primary shrink-0">
           <Plus size={18} />
           {t('goal.create')}
         </Link>
@@ -261,16 +260,15 @@ export const WeightGoal = () => {
                     type="text" inputMode="decimal" autoFocus
                     value={metaTexto} onChange={(e) => setMetaTexto(e.target.value)}
                     placeholder="75"
-                    className="w-full pl-3 pr-10 py-2 rounded-lg bg-sunken border border-line text-ink tabular-nums
-                      focus:outline-none focus:ring-2 focus:ring-accent"
+                    className="campo w-full pl-3 pr-10 tabular-nums"
                   />
                   <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-faint pointer-events-none">kg</span>
                 </div>
               </label>
-              <button type="submit" className="px-4 py-2 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition inline-flex items-center gap-1.5">
+              <button type="submit" className="btn btn-primary btn-sm">
                 <Check size={16} /> {t('goal.saveTarget')}
               </button>
-              <button type="button" onClick={() => setEditandoMeta(false)} className="px-3 py-2 rounded-lg border border-line text-ink-muted hover:text-ink transition">
+              <button type="button" onClick={() => setEditandoMeta(false)} className="btn btn-secondary btn-sm">
                 {t('goal.cancel')}
               </button>
               {errorMeta && <p role="alert" className="w-full text-sm text-danger">{errorMeta}</p>}
@@ -297,7 +295,7 @@ export const WeightGoal = () => {
                 )}
               </div>
               <button onClick={abrirMeta} aria-label={t('goal.editTarget')} title={t('goal.editTarget')}
-                className="p-2 rounded-lg border border-line text-ink-muted hover:text-ink hover:bg-sunken transition shrink-0">
+                className="btn btn-secondary btn-icon btn-sm shrink-0">
                 <Pencil size={16} />
               </button>
             </div>
@@ -310,7 +308,7 @@ export const WeightGoal = () => {
                   <div className="text-sm text-ink-muted">{t('goal.noTargetText')}</div>
                 </div>
               </div>
-              <button onClick={abrirMeta} className="px-3 py-2 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition">
+              <button onClick={abrirMeta} className="btn btn-primary btn-sm">
                 {t('goal.setTarget')}
               </button>
             </div>
@@ -371,14 +369,12 @@ export const WeightGoal = () => {
                   <div className="flex items-center gap-1.5">
                     <Link to={`/editGoal/${g.id}`}
                       aria-label={t('goal.editRecord')}
-                      className="p-2 rounded-lg border border-line text-ink-muted
-                        hover:text-ink hover:bg-sunken transition">
+                      className="btn btn-secondary btn-icon btn-sm">
                       <Edit size={18} />
                     </Link>
                     <button
                       aria-label={t('goal.deleteRecord')}
-                      className="p-2 rounded-lg border border-line text-ink-muted
-                        hover:text-danger hover:border-danger hover:bg-danger-soft transition"
+                      className="btn btn-secondary btn-icon btn-sm hover:text-danger hover:border-danger hover:bg-danger-soft"
                       onClick={() => handleDeleteGoal(g.id)}
                     >
                       <Trash2 size={18} />
@@ -426,8 +422,7 @@ export const WeightGoal = () => {
             {t('goal.emptyText')}
           </p>
           <Link to="/createGoal"
-            className="mt-6 flex items-center gap-2 bg-accent text-on-accent hover:bg-accent-hover
-              px-4 py-2.5 rounded-lg font-semibold transition">
+            className="btn btn-primary mt-6">
             <Plus size={18} />
             {t('goal.create')}
           </Link>

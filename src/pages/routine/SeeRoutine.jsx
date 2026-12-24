@@ -18,6 +18,7 @@ import { SinIlustracion } from '../../component/ExerciseArt'
 import { ExercisePicker } from '../../component/ExercisePicker'
 import { CambioDeHoy } from '../../component/workout/CambioDeHoy'
 import { aplicarCambios, reemplazoDe, ejercicioSumado, sinIndice } from '../../component/workout/cambios'
+import { partirNombre } from '../home/inicio'
 import { usePantallaActiva } from '../../services/pantallaActiva'
 import { leerBorrador, guardarBorrador, borrarBorrador, firmaDe } from '../../services/workoutDraft'
 
@@ -442,8 +443,7 @@ export const SeeRoutine = () => {
                     {t('train.notFoundText')}
                 </p>
                 <Link to="/myRoutine"
-                    className="inline-flex items-center gap-2 mt-6 bg-accent text-on-accent
-                      hover:bg-accent-hover px-4 py-2.5 rounded-lg font-semibold transition">
+                    className="btn btn-primary mt-6">
                     <ArrowLeft size={18} /> {t('train.back')}
                 </Link>
             </div>
@@ -454,6 +454,8 @@ export const SeeRoutine = () => {
     const progress = exercises.length ? (doneCount / exercises.length) * 100 : 0
     const restProgress = descanso ? (timeLeft / descanso) * 100 : 0
     const reloj = mmss(timeLeft)
+    // "Empuje (pecho, hombro)" en dos renglones: en uno solo se cortaba.
+    const [titulo, musculos] = partirNombre(routine.name)
     // Lo registrado, en texto corto: "60×10 · 60×9 kg" o "3×12 reps".
     const resumen = (fila) => resumenSeries(fila) || t('track.setsDoneN', { n: seriesHechas(fila) })
 
@@ -467,9 +469,8 @@ export const SeeRoutine = () => {
                         className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink transition mb-2">
                         <ArrowLeft size={16} /> {t('nav.myRoutine')}
                     </Link>
-                    <h1 className='text-2xl sm:text-3xl font-display truncate'>
-                        {routine.name}
-                    </h1>
+                    <h1 className='text-2xl sm:text-3xl font-display leading-tight break-words'>{titulo}</h1>
+                    {musculos && <p className='text-sm text-ink-muted mt-0.5'>{musculos}</p>}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                     {/* Conmutador de vista */}
@@ -552,14 +553,13 @@ export const SeeRoutine = () => {
                             <button
                                 onClick={() => { setIsRunning(false); setTimeLeft(descanso); setDescansoListo(false) }}
                                 aria-label={t('train.resetTimer')}
-                                className='p-2.5 rounded-lg border border-line text-ink-muted
-                                  hover:text-ink hover:bg-sunken transition'>
+                                className='btn btn-secondary btn-icon btn-sm'>
                                 <RotateCcw size={20} />
                             </button>
                             <button
                                 onClick={pausarOReanudar}
                                 aria-label={isRunning ? t('train.pauseTimer') : t('train.resumeTimer')}
-                                className='p-2.5 rounded-lg bg-accent text-on-accent hover:bg-accent-hover transition'>
+                                className='btn btn-primary btn-icon btn-sm'>
                                 {isRunning ? <Pause size={20} /> : <Play size={20} />}
                             </button>
                         </div>
@@ -771,8 +771,7 @@ export const SeeRoutine = () => {
                                         <button
                                             type='button'
                                             onClick={() => setEligiendo(index)}
-                                            className='flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-medium
-                                              border border-line text-ink-muted hover:text-ink hover:bg-sunken transition'
+                                            className='btn btn-secondary btn-sm'
                                         >
                                             <ArrowLeftRight size={16} /> {t('swap.change')}
                                         </button>
@@ -783,8 +782,7 @@ export const SeeRoutine = () => {
                                             onClick={() => decrement(index)}
                                             aria-label={t('train.undoSet')}
                                             title={t('train.undoSet')}
-                                            className='p-2 rounded-lg border border-line text-ink-muted
-                                              hover:text-ink hover:bg-sunken transition'
+                                            className='btn btn-secondary btn-icon btn-sm'
                                         >
                                             <Minus size={18} />
                                         </button>
@@ -795,8 +793,7 @@ export const SeeRoutine = () => {
                                         <button
                                             type='button'
                                             onClick={() => abrirRegistro(index)}
-                                            className='px-4 py-2 rounded-lg text-sm font-semibold shrink-0
-                                              bg-success text-on-accent hover:opacity-90 transition'
+                                            className='btn btn-success btn-sm shrink-0'
                                         >
                                             {t('track.logNow')}
                                         </button>
@@ -804,8 +801,7 @@ export const SeeRoutine = () => {
                                         <button
                                             type='button'
                                             onClick={() => { increment(index); if (autoRest) startTimer() }}
-                                            className='px-4 py-2 rounded-lg text-sm font-semibold shrink-0
-                                              bg-accent text-on-accent hover:bg-accent-hover transition'
+                                            className='btn btn-primary btn-sm shrink-0'
                                         >
                                             + {t('train.set')}
                                         </button>
@@ -824,8 +820,7 @@ export const SeeRoutine = () => {
                 <button
                     type="button"
                     onClick={() => setEligiendo('sumar')}
-                    className="w-full flex items-center justify-center gap-2 mt-3 px-4 py-3 rounded-xl text-sm font-medium
-                        border border-dashed border-line text-ink-muted hover:text-ink hover:border-ink-muted transition"
+                    className="btn btn-dashed btn-lg w-full mt-3"
                 >
                     <Plus size={16} /> {t('swap.add')}
                 </button>
@@ -838,11 +833,7 @@ export const SeeRoutine = () => {
                 <button
                     type="button"
                     onClick={() => setFinishOpen(true)}
-                    className={`w-full flex items-center justify-center gap-2 mt-6 px-4 py-3.5
-                        rounded-xl font-semibold transition
-                        ${doneCount === exercises.length
-                            ? 'bg-success text-on-accent hover:opacity-90'
-                            : 'border border-line text-ink-muted hover:text-accent hover:border-accent'}`}
+                    className={`btn btn-lg w-full mt-6 ${doneCount === exercises.length ? 'btn-success' : 'btn-secondary'}`}
                 >
                     <Flag size={18} />
                     {t('track.finish')}

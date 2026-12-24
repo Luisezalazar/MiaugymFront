@@ -209,8 +209,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
                             value={fecha}
                             max={hoy}
                             onChange={(e) => setFecha(e.target.value)}
-                            className="w-full sm:w-auto px-3 py-2 rounded-lg bg-sunken border border-line text-ink
-                                focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition"
+                            className="campo w-full sm:w-auto"
                         />
                     </div>
 
@@ -256,9 +255,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
                             rows={2}
                             maxLength={1000}
                             placeholder={t('track.notesHint')}
-                            className="w-full px-3 py-2 rounded-lg bg-sunken border border-line text-ink
-                                placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent
-                                focus:border-accent transition resize-none"
+                            className="campo w-full resize-none"
                         />
                     </div>
 
@@ -271,8 +268,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
                                     type="button"
                                     onClick={borrar}
                                     disabled={guardando}
-                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold
-                                        bg-danger text-white hover:opacity-90 transition disabled:opacity-60"
+                                    className="btn btn-danger btn-sm"
                                 >
                                     <Trash2 size={15} /> {t('track.deleteConfirm')}
                                 </button>
@@ -280,8 +276,7 @@ export const EditWorkout = ({ sesion, onClose }) => {
                                     type="button"
                                     onClick={() => setConfirmarBorrado(false)}
                                     disabled={guardando}
-                                    className="px-3 py-1.5 rounded-lg text-sm font-medium border border-line
-                                        text-ink-muted hover:text-ink hover:bg-raised transition"
+                                    className="btn btn-secondary btn-sm"
                                 >
                                     {t('track.cancel')}
                                 </button>
@@ -303,17 +298,14 @@ export const EditWorkout = ({ sesion, onClose }) => {
                     <button
                         onClick={() => onClose({ guardado: false })}
                         disabled={guardando}
-                        className="px-4 py-3 rounded-xl font-medium border border-line text-ink-muted
-                            hover:text-ink hover:bg-sunken transition disabled:opacity-60"
+                        className="btn btn-secondary btn-lg"
                     >
                         {t('track.cancel')}
                     </button>
                     <button
                         onClick={guardar}
                         disabled={guardando}
-                        className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl
-                            font-semibold bg-accent text-on-accent hover:bg-accent-hover transition
-                            disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="btn btn-primary btn-lg flex-1"
                     >
                         {guardando
                             ? <><Loader2 size={18} className="animate-spin" /> {t('track.saving')}</>

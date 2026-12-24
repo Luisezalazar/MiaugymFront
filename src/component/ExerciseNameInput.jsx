@@ -105,8 +105,7 @@ export const ExerciseNameInput = ({ value, onChange, onSelect, placeholder, requ
                 aria-activedescendant={mostrar && activo >= 0 ? opcionId(activo) : undefined}
                 autoComplete="off"
                 required={required}
-                className="w-full px-3 py-2.5 pr-9 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint
-                    focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition"
+                className="campo w-full pr-9"
                 placeholder={placeholder}
             />
             {buscar && cargando && (

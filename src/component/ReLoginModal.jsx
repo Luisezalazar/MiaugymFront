@@ -27,7 +27,7 @@ export const ReLoginModal = ({ usuario, login, onClose }) => {
         else setError(r.message === 'Connection error' ? t('auth.relogin.offline') : t('auth.relogin.wrong'))
     }
 
-    const campo = 'w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink focus:outline-none focus:ring-2 focus:ring-accent transition disabled:opacity-60'
+    const campo = 'campo w-full'
 
     return (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="relogin-titulo">
@@ -50,11 +50,11 @@ export const ReLoginModal = ({ usuario, login, onClose }) => {
 
                 <div className="flex gap-2 mt-5">
                     <button type="button" onClick={() => onClose(false)} disabled={enviando}
-                        className="px-4 py-2.5 rounded-lg border border-line text-ink-muted hover:text-ink transition">
+                        className="btn btn-secondary">
                         {t('auth.relogin.later')}
                     </button>
                     <button type="submit" disabled={enviando}
-                        className="flex-1 px-4 py-2.5 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition disabled:opacity-60">
+                        className="btn btn-primary flex-1">
                         {enviando ? t('auth.loading') : t('auth.relogin.submit')}
                     </button>
                 </div>

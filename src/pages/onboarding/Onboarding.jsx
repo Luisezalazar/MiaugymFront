@@ -194,7 +194,7 @@ export const Onboarding = () => {
     const ritmo = diferencia === null ? null : diferencia < 0 ? 0.5 : 0.25
     const semanas = diferencia ? Math.ceil(Math.abs(diferencia) / ritmo) : null
 
-    const inputClase = 'w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
+    const inputClase = 'campo w-full'
 
     return (
         <div className="max-w-xl mx-auto px-4 py-8">
@@ -447,13 +447,12 @@ export const Onboarding = () => {
             <div className="flex items-center gap-3 mt-8">
                 {paso > 0 && (
                     <button type="button" onClick={() => setPaso(paso - 1)} disabled={guardando}
-                        className="flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-line font-medium text-ink-muted hover:text-ink transition">
+                        className="btn btn-secondary">
                         <ArrowLeft size={18} /> {t('onb.back')}
                     </button>
                 )}
                 <button type="button" onClick={siguiente} disabled={!puedeSeguir() || guardando}
-                    className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-semibold
-                        bg-accent text-on-accent hover:bg-accent-hover transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    className="btn btn-primary flex-1">
                     {guardando ? progreso : paso === PASOS.length - 1 ? (
                         <><Check size={18} /> {t('onb.finish')}</>
                     ) : (

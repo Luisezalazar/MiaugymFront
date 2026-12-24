@@ -117,14 +117,12 @@ export const ExerciseFocus = ({
                 <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => irA(active - 1)}
                         disabled={active === 0} aria-label={t('train.prev')}
-                        className="p-2 rounded-lg border border-line text-ink-muted
-                            hover:text-ink hover:bg-sunken transition disabled:opacity-30">
+                        className="btn btn-secondary btn-icon btn-sm">
                         <ChevronLeft size={20} />
                     </button>
                     <button type="button" onClick={() => irA(active + 1)}
                         disabled={active === exercises.length - 1} aria-label={t('train.next')}
-                        className="p-2 rounded-lg border border-line text-ink-muted
-                            hover:text-ink hover:bg-sunken transition disabled:opacity-30">
+                        className="btn btn-secondary btn-icon btn-sm">
                         <ChevronRight size={20} />
                     </button>
                 </div>
@@ -216,8 +214,7 @@ export const ExerciseFocus = ({
                                             onClick={() => onDecrement(index)}
                                             aria-label={t('train.undoSet')}
                                             title={t('train.undoSet')}
-                                            className="p-3.5 rounded-xl border border-line text-ink-muted
-                                                hover:text-ink hover:bg-sunken transition shrink-0"
+                                            className="btn btn-secondary btn-icon shrink-0"
                                         >
                                             <Minus size={22} />
                                         </button>
@@ -225,8 +222,7 @@ export const ExerciseFocus = ({
                                     <button
                                         type="button"
                                         onClick={() => onIncrement(index)}
-                                        className="flex-1 px-4 py-3.5 rounded-xl text-base font-semibold
-                                            bg-accent text-on-accent hover:bg-accent-hover transition"
+                                        className="btn btn-primary btn-lg flex-1"
                                     >
                                         + {t('train.set')}
                                     </button>

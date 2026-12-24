@@ -187,8 +187,7 @@ export const Guide = () => {
                     )}
 
                     <button type="button" onClick={crear} disabled={creando}
-                        className="mt-5 w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg font-semibold
-                            bg-accent text-on-accent hover:bg-accent-hover transition disabled:opacity-60">
+                        className="btn btn-primary mt-5 w-full sm:w-auto">
                         <Sparkles size={18} />
                         {creando ? t('guide.creating') : t('guide.create', { n: plan.length })}
                     </button>

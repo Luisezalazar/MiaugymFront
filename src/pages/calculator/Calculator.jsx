@@ -1,182 +1,128 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { Info } from 'lucide-react'
+import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
+import { PortadaNutricion } from '../../component/PortadaNutricion'
 import { calcularCalorias, validar, LIMITES } from '../../services/calories'
+import { conComa } from '../../services/peso'
+
+const SEXOS = ['male', 'female']
+const ACTIVIDADES = ['sedentary', 'light', 'moderate', 'intense', 'veryIntense']
 
 export const Calculator = () => {
-
-    const [loading, setLoading] = useState(false)
     const { t } = useLang()
-    const [gender, setGender] = useState("")
-    const [age, setAge] = useState("")
-    const [weight, setWeight] = useState("")
-    const [height, setHeight] = useState("")
-    const [activity, setActivity] = useState("")
+    const { perfil } = useAuth()
 
-    const [result, setResult] = useState(null)
+    // El peso ya esta anotado en la pantalla Peso: no hace falta pedirlo de nuevo.
+    const [datos, setDatos] = useState(() => ({
+        gender: '', age: '', height: '', activity: '',
+        weight: perfil?.currentWeight ? conComa(perfil.currentWeight) : '',
+    }))
     const [errores, setErrores] = useState({})
+    const [result, setResult] = useState(null)
+    const resultado = useRef(null)
 
-    /*
-      Antes no habia <form>: el boton tenia type="submit" pero sin formulario
-      los `required` nunca se validaban, y tocar "Calcular" con campos vacios
-      mostraba NaN en pantalla.
-    */
-    const handleCalculate = (e) => {
+    useEffect(() => {
+        if (result) resultado.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }, [result])
+
+    const poner = (campo, valor) => {
+        setDatos(d => ({ ...d, [campo]: valor }))
+        setErrores(prev => ({ ...prev, [campo]: undefined }))
+    }
+
+    const calcular = (e) => {
         e.preventDefault()
-        const datos = { gender, age, weight, height, activity }
         const encontrados = validar(datos)
         setErrores(encontrados)
-        if (Object.keys(encontrados).length > 0) {
-            setResult(null)
-            return
-        }
-
-        setLoading(true)
-        setResult(calcularCalorias(datos))
-        setTimeout(() => setLoading(false), 800)
+        setResult(Object.keys(encontrados).length ? null : calcularCalorias(datos))
     }
 
-    // Mensaje de error de un campo, o null.
-    const mensaje = (campo) => {
-        const codigo = errores[campo]
-        if (!codigo) return null
-        if (codigo === 'range') {
-            const { min, max } = LIMITES[campo]
-            return t('calc.errRange').replace('{min}', min).replace('{max}', max)
-        }
-        return t('calc.errRequired')
-    }
-
-    // Clases del input segun si tiene error.
-    const claseCampo = (campo) =>
-        `w-full px-3 py-2.5 rounded-lg bg-sunken border text-ink placeholder:text-ink-faint
-         focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition
-         ${errores[campo] ? 'border-danger' : 'border-line'}`
-
-    // Limpia el error de un campo apenas el usuario lo corrige.
-    const actualizar = (setter, campo) => (e) => {
-        setter(e.target.value)
-        if (errores[campo]) setErrores(prev => { const n = { ...prev }; delete n[campo]; return n })
-    }
-
-    // Funcion y no componente: un componente definido dentro del render se
-    // vuelve a montar en cada tecla.
-    const errorDe = (campo) => {
-        const m = mensaje(campo)
-        return m ? <p id={`${campo}-error`} className='text-xs text-danger mt-1.5'>{m}</p> : null
-    }
+    // Funciones y no componentes: definidos dentro del render se volverian a
+    // montar en cada tecla.
+    const errorDe = (campo) => errores[campo] && (
+        <p id={`${campo}-error`} className="text-xs text-danger mt-1.5">
+            {errores[campo] === 'range' ? t('calc.errRange', LIMITES[campo]) : t('calc.errRequired')}
+        </p>
+    )
+    const atributos = (campo) => ({
+        id: campo, name: campo, value: datos[campo],
+        onChange: (e) => poner(campo, e.target.value),
+        'aria-invalid': Boolean(errores[campo]),
+        'aria-describedby': errores[campo] ? `${campo}-error` : undefined,
+        className: `campo campo-lg w-full ${errores[campo] ? 'border-danger' : ''}`,
+    })
 
     return (
-        <div className='px-6 py-8'>
-            <div>
-                <h1 className='text-center text-2xl sm:text-3xl mb-6 font-display'>{t('calc.title')}</h1>
-                <form noValidate onSubmit={handleCalculate}
-                    className='max-w-xl mx-auto p-6 bg-raised border border-line rounded-lg shadow-lg'>
-                    <div className='mb-6'>
+        <div className="max-w-xl mx-auto px-4 sm:px-6 py-5 sm:py-8">
+            <PortadaNutricion img="/nutricion-calorias.webp" titulo={t('calc.title')} texto={t('nav.calculatorDesc')} />
 
-                        {/* Gender */}
-                        <label className='block font-semibold mb-2 text-ink'>{t('calc.gender')}</label>
-
-                        <select name="gender" id="gender" value={gender} onChange={actualizar(setGender, 'gender')}
-                            aria-invalid={Boolean(errores.gender)} aria-describedby={errores.gender ? 'gender-error' : undefined}
-                            className={claseCampo('gender')}>
-                            <option value="">{t('calc.select')}</option>
-                            <option value="male">{t('calc.male')}</option>
-                            <option value="female">{t('calc.female')}</option>
-                        </select>
-                        {errorDe('gender')}
-
-                        {/* Age */}
-                        <label className='block font-semibold mb-2 mt-4 text-ink'>{t('calc.age')}</label>
-                        <input type="text" inputMode="decimal" name='age' value={age} onChange={actualizar(setAge, 'age')}
-                            aria-invalid={Boolean(errores.age)} aria-describedby={errores.age ? 'age-error' : undefined}
-                            className={claseCampo('age')} />
-                        {errorDe('age')}
-
-                        {/* Weight */}
-                        <label className='block font-semibold mb-2 mt-4 text-ink'>{t('calc.weight')}</label>
-                        <input type="text" inputMode="decimal" name='weight' value={weight} onChange={actualizar(setWeight, 'weight')}
-                            aria-invalid={Boolean(errores.weight)} aria-describedby={errores.weight ? 'weight-error' : undefined}
-                            className={claseCampo('weight')} />
-                        {errorDe('weight')}
-
-                        {/* Height */}
-                        <label className='block font-semibold mb-2 mt-4 text-ink'>{t('calc.height')}</label>
-                        <input type="text" inputMode="decimal" name='height' value={height} onChange={actualizar(setHeight, 'height')}
-                            aria-invalid={Boolean(errores.height)} aria-describedby={errores.height ? 'height-error' : undefined}
-                            className={claseCampo('height')} />
-                        {errorDe('height')}
-
-                        <label className='block font-semibold mb-2 mt-4 text-ink'>{t('calc.activity')}</label>
-                        <select name="activity" id="activity" value={activity} onChange={actualizar(setActivity, 'activity')}
-                            aria-invalid={Boolean(errores.activity)} aria-describedby={errores.activity ? 'activity-error' : undefined}
-                            className={claseCampo('activity')}>
-                            <option value="">{t('calc.select')}</option>
-                            <option value="sedentary">{t('calc.sedentary')}</option>
-                            <option value="light">{t('calc.light')}</option>
-                            <option value="moderate">{t('calc.moderate')}</option>
-                            <option value="intense">{t('calc.intense')}</option>
-                            <option value="veryIntense">{t('calc.veryIntense')}</option>
-                        </select>
-                        {errorDe('activity')}
-
+            <form noValidate onSubmit={calcular} className="space-y-4">
+                <div role="radiogroup" aria-labelledby="sexo" aria-describedby={errores.gender ? 'gender-error' : undefined}>
+                    <span id="sexo" className="block text-sm font-semibold mb-1.5">{t('calc.gender')}</span>
+                    <div className="grid grid-cols-2 gap-3">
+                        {SEXOS.map(s => (
+                            <label key={s} className={`campo campo-lg flex items-center justify-center font-semibold cursor-pointer
+                                has-focus-visible:outline-2 has-focus-visible:outline-accent has-focus-visible:outline-offset-2
+                                ${datos.gender === s ? 'bg-accent-soft border-accent text-accent' : errores.gender ? 'border-danger' : ''}`}>
+                                <input type="radio" name="gender" value={s} checked={datos.gender === s}
+                                    onChange={() => poner('gender', s)} className="sr-only" />
+                                {t(`calc.${s}`)}
+                            </label>
+                        ))}
                     </div>
+                    {errorDe('gender')}
+                </div>
 
-                    {/* Save button */}
-                    <button type='submit'
-                        className='w-full mt-6 px-4 py-2.5 rounded-lg font-semibold
-                            bg-accent text-on-accent hover:bg-accent-hover transition
-                            disabled:opacity-60 disabled:cursor-not-allowed'
-                        disabled={loading}>
-                        {loading ? t('calc.calculating') : t('calc.calculate')}
-                    </button>
+                <div className="grid grid-cols-3 gap-3 items-start">
+                    {['age', 'weight', 'height'].map(campo => (
+                        <div key={campo}>
+                            <label htmlFor={campo} className="block text-sm font-semibold mb-1.5">{t(`calc.${campo}`)}</label>
+                            <input type="text" inputMode="decimal" autoComplete="off" {...atributos(campo)} />
+                            {errorDe(campo)}
+                        </div>
+                    ))}
+                </div>
 
-                </form>
+                <div>
+                    <label htmlFor="activity" className="block text-sm font-semibold mb-1.5">{t('calc.activity')}</label>
+                    <select {...atributos('activity')}>
+                        <option value="">{t('calc.select')}</option>
+                        {ACTIVIDADES.map(a => <option key={a} value={a}>{t(`calc.${a}`)}</option>)}
+                    </select>
+                    {errorDe('activity')}
+                </div>
 
-                {/* Resultados: el numero es el producto de la pantalla, no una linea de texto */}
+                <button type="submit" className="btn btn-primary btn-lg w-full mt-2">{t('calc.calculate')}</button>
+            </form>
+
+            <div ref={resultado} role="status" className="scroll-mb-24">
                 {result && (
-                    <div className='max-w-xl mx-auto mt-6'>
-                        <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
+                    <div className="mt-6">
+                        <div className="rounded-2xl bg-accent text-on-accent p-5 text-center">
+                            <p className="font-semibold">{t('calc.maintenance')}</p>
+                            <p className="font-display text-5xl tabular-nums mt-1">{result.maintenance.toFixed(0)}</p>
+                            <p className="mt-1">kcal · {t('calc.keepWeight')}</p>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 mt-3">
                             {[
-                                { label: t('calc.maintenance'), value: result.maintenance, hint: t('calc.keepWeight'), primary: true },
-                                { label: t('calc.deficit'), value: result.deficit, hint: t('calc.toLoseFat') },
-                                { label: t('calc.surplus'), value: result.plus, hint: t('calc.toGainMuscle') },
-                            ].map((r) => (
-                                <div key={r.label}
-                                    className={`rounded-xl p-4 border text-center
-                                        ${r.primary
-                                            ? 'bg-accent-soft border-accent'
-                                            : 'bg-raised border-line'}`}>
-                                    <div className='text-xs font-semibold uppercase tracking-wider text-ink-faint'>
-                                        {r.label}
-                                    </div>
-                                    <div className={`text-3xl font-display mt-1.5
-                                        ${r.primary ? 'text-accent' : 'text-ink'}`}>
-                                        {r.value.toFixed(0)}
-                                    </div>
-                                    <div className='text-xs text-ink-muted mt-1'>kcal · {r.hint}</div>
+                                { id: 'deficit', valor: result.deficit, para: 'calc.toLoseFat' },
+                                { id: 'surplus', valor: result.plus, para: 'calc.toGainMuscle' },
+                            ].map(r => (
+                                <div key={r.id} className="rounded-2xl bg-raised border border-line p-4 text-center">
+                                    <p className="text-sm font-semibold text-ink-muted">{t(`calc.${r.id}`)}</p>
+                                    <p className="font-display text-3xl tabular-nums mt-1">{r.valor.toFixed(0)}</p>
+                                    <p className="text-sm text-ink-muted mt-1">kcal · {t(r.para)}</p>
                                 </div>
                             ))}
                         </div>
                         {result.deficitAjustado && (
-                            <p className='flex items-start gap-2 mt-3 p-3 rounded-lg bg-sunken border border-line text-xs text-ink-muted'>
-                                <Info size={15} className='shrink-0 mt-px text-ink-muted' />
+                            <p className="flex items-start gap-2 mt-3 p-3 rounded-xl bg-sunken text-sm text-ink-muted">
+                                <Info size={16} className="shrink-0 mt-0.5" />
                                 <span>{t('calc.deficitFloor')}</span>
                             </p>
                         )}
-                        <p className='text-xs text-ink-faint text-center mt-3'>
-                            {t('calc.formula')}
-                        </p>
-                    </div>
-                )}
-
-                {/* Modal loading */}
-                {loading && (
-                    <div className='fixed inset-0 flex items-center justify-center bg-black/50 z-50'>
-                        <div className='bg-raised border border-line p-8 rounded-2xl shadow-xl text-center min-w-[16rem]'>
-                            <p className='text-xl font-bold mb-4 text-ink'>{t('calc.calculating')}</p>
-                            <div className="progress-track" />
-                        </div>
+                        <p className="text-xs text-ink-muted text-center mt-3">{t('calc.formula')}</p>
                     </div>
                 )}
             </div>

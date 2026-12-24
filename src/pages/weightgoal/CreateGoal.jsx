@@ -143,7 +143,7 @@ export const CreateGoal = () => {
                     <div className='relative'>
                         <input type="text" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)}
                             pattern="\d{2,3}([.,]\d{1,2})?" title={t('goal.errWeight')}
-                            className='w-full pl-3 pr-10 py-2.5 rounded-lg bg-sunken border border-line text-ink tabular-nums placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
+                            className='campo w-full pl-3 pr-10 tabular-nums'
                             placeholder='78,5' required
                         />
                         <span className='absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-faint pointer-events-none'>kg</span>
@@ -156,7 +156,7 @@ export const CreateGoal = () => {
                         {t('goal.note')} <span className='font-normal text-ink-faint'>{t('goal.optional')}</span>
                     </label>
                     <input type="text" value={objective} onChange={(e) => setObjective(e.target.value)} maxLength={300}
-                        className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
+                        className='campo w-full'
                         placeholder={t('goal.notePlaceholder')}
                     />
                 </div>
@@ -204,7 +204,7 @@ export const CreateGoal = () => {
                 <div className="mt-6 text-right">
                     <button
                         type='submit'
-                        className='w-full mt-2 px-4 py-2.5 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition disabled:opacity-60 disabled:cursor-not-allowed'
+                        className='btn btn-primary w-full mt-2'
                         disabled={loading}
                     >
                         {loading ? t('goal.creating') : t('goal.save')}

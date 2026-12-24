@@ -204,9 +204,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
                             rows={2}
                             maxLength={1000}
                             placeholder={t('track.notesHint')}
-                            className="w-full px-3 py-2 rounded-lg bg-sunken border border-line text-ink
-                                placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent
-                                focus:border-accent transition resize-none"
+                            className="campo w-full resize-none"
                         />
                     </div>
                 </div>
@@ -215,9 +213,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
                     <button
                         onClick={guardar}
                         disabled={guardando}
-                        className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl
-                            font-semibold bg-accent text-on-accent hover:bg-accent-hover transition
-                            disabled:opacity-60 disabled:cursor-not-allowed"
+                        className="btn btn-primary btn-lg w-full"
                     >
                         {guardando
                             ? <><Loader2 size={18} className="animate-spin" /> {t('track.saving')}</>

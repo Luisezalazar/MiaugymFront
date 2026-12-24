@@ -134,8 +134,7 @@ export const WorkoutDone = () => {
             {stats && <Racha stats={stats} />}
 
             <div className="pt-1 space-y-1">
-                <Link to="/progress" className="block w-full text-center rounded-xl px-4 py-3.5 font-semibold
-                    bg-accent text-on-accent hover:bg-accent-hover transition">
+                <Link to="/progress" className="btn btn-primary btn-lg w-full">
                     {t('home.seeProgress')}
                 </Link>
                 <Link to="/home" className="block text-center py-3 font-semibold text-ink-muted hover:text-ink transition">

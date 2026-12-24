@@ -454,7 +454,7 @@ export const Progress = () => {
                         <h3 className="text-lg font-display text-ink">{t('track.emptyTitle')}</h3>
                         <p className="text-sm text-ink-muted mt-1.5 max-w-sm">{t('track.emptyText')}</p>
                         <Link to="/myRoutine"
-                            className="mt-6 px-4 py-2.5 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition">
+                            className="btn btn-primary mt-6">
                             {t('nav.myRoutine')}
                         </Link>
                     </div>
@@ -493,8 +493,7 @@ export const Progress = () => {
                                                 onClick={() => setEditando(s)}
                                                 aria-label={t('track.editSession')}
                                                 title={t('track.editSession')}
-                                                className="p-2 rounded-lg border border-line text-ink-faint
-                                                    hover:text-accent hover:border-accent hover:bg-accent-soft transition"
+                                                className="btn btn-secondary btn-icon btn-sm"
                                             >
                                                 <Pencil size={16} />
                                             </button>
@@ -521,16 +520,14 @@ export const Progress = () => {
                                                 <button
                                                     type="button"
                                                     onClick={() => borrarSesion(s)}
-                                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold
-                                                        bg-danger text-white hover:opacity-90 transition"
+                                                    className="btn btn-danger btn-sm"
                                                 >
                                                     <Trash2 size={15} /> {t('track.deleteConfirm')}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     onClick={() => setConfirmando(null)}
-                                                    className="px-3 py-1.5 rounded-lg text-sm font-medium border border-line
-                                                        text-ink-muted hover:text-ink hover:bg-raised transition"
+                                                    className="btn btn-secondary btn-sm"
                                                 >
                                                     {t('track.cancel')}
                                                 </button>
@@ -571,8 +568,7 @@ export const Progress = () => {
                         <button
                             type="button"
                             onClick={() => setMostrar(n => n + 15)}
-                            className="mt-3 w-full py-2.5 rounded-xl border border-line text-sm font-medium
-                                text-ink-muted hover:text-ink hover:bg-raised transition"
+                            className="btn btn-secondary mt-3 w-full"
                         >
                             {t('track.showMore')}
                         </button>

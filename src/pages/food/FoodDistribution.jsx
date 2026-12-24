@@ -1,91 +1,52 @@
 import React, { useState } from 'react'
-import { CaloricDeficit } from './CaloricDeficit.jsx'
-import { CaloricSurplus } from './CaloricSurplus.jsx'
-import { Maintenance } from './Maintenance.jsx'
-import { Minus, Plus, Equal } from 'lucide-react'
+import { Equal, Minus, Plus } from 'lucide-react'
+import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
+import { PortadaNutricion } from '../../component/PortadaNutricion'
+import { MealPlan } from './MealPlan'
 
-const OPTIONS = [
-  {
-    key: 'deficit',
-    titleKey: 'meals.deficit',
-    hintKey: 'meals.deficitHint',
-    Icon: Minus,
-  },
-  {
-    key: 'surplus',
-    titleKey: 'meals.surplus',
-    hintKey: 'meals.surplusHint',
-    Icon: Plus,
-  },
-  {
-    key: 'maintenance',
-    titleKey: 'meals.maintenance',
-    hintKey: 'meals.maintenanceHint',
-    Icon: Equal,
-  },
+const OPCIONES = [
+  { id: 'deficit', Icon: Minus },
+  { id: 'surplus', Icon: Plus },
+  { id: 'maintenance', Icon: Equal },
 ]
 
+// El objetivo que se eligio en el cuestionario ya dice que plan mirar.
+const PLAN_SEGUN_OBJETIVO = { lose: 'deficit', muscle: 'surplus', strength: 'surplus', health: 'maintenance' }
+
 export const FoodDistribution = () => {
-
-  // Antes se guardaba el JSX del componente en el estado; guardar la clave
-  // deja el render como funcion del estado y evita recrear elementos.
-  const [selected, setSelected] = useState(null)
   const { t } = useLang()
-
-  const renderSelected = () => {
-    switch (selected) {
-      case 'deficit': return <CaloricDeficit />
-      case 'surplus': return <CaloricSurplus />
-      case 'maintenance': return <Maintenance />
-      default: return null
-    }
-  }
+  const { perfil } = useAuth()
+  const [plan, setPlan] = useState(PLAN_SEGUN_OBJETIVO[perfil?.fitnessGoal] ?? null)
 
   return (
-    <div className='max-w-4xl mx-auto px-4 sm:px-6 py-8'>
-      <h1 className='text-2xl sm:text-3xl font-display text-center'>
-        {t('meals.title')}
-      </h1>
-      <p className='text-sm text-ink-muted text-center mt-2 max-w-lg mx-auto'>
-        {t('meals.subtitle')}
-      </p>
+    <div className='max-w-3xl mx-auto px-4 sm:px-6 py-5 sm:py-8'>
+      <PortadaNutricion img='/nutricion-comidas.webp' titulo={t('meals.title')} texto={t('meals.subtitle')} />
 
-      {/* Tres opciones visibles a la vez, en vez de un select que las esconde */}
-      <div className='grid grid-cols-1 sm:grid-cols-3 gap-3 mt-8'>
-        {OPTIONS.map((option) => {
-          const { key, titleKey, hintKey } = option
+      <div className='grid sm:grid-cols-3 gap-2.5 sm:gap-3'>
+        {OPCIONES.map(opcion => {
+          const { id } = opcion
           // Como variable (no parametro destructurado) queda cubierta por el
           // varsIgnorePattern '^[A-Z_]' del eslint.config, que no ve uso en JSX.
-          const Icon = option.Icon
-          const active = selected === key
+          const Icon = opcion.Icon
+          const activa = plan === id
           return (
-            <button
-              key={key}
-              type='button'
-              aria-pressed={active}
-              onClick={() => setSelected(key)}
-              className={`text-left p-4 rounded-xl border transition
-                ${active
-                  ? 'bg-accent-soft border-accent'
-                  : 'bg-raised border-line hover:border-accent'}`}
-            >
-              <span className={`inline-flex p-2 rounded-lg mb-3
-                ${active ? 'bg-accent text-on-accent' : 'bg-sunken text-ink-muted'}`}>
+            <button key={id} type='button' aria-pressed={activa} onClick={() => setPlan(id)}
+              className={`flex sm:flex-col items-center sm:items-start gap-3 text-left p-3 sm:p-4 rounded-2xl border transition
+                ${activa ? 'bg-accent-soft border-accent' : 'bg-raised border-line hover:border-line-strong'}`}>
+              <span className={`shrink-0 inline-flex p-2.5 rounded-xl ${activa ? 'bg-accent text-on-accent' : 'bg-sunken text-ink-muted'}`}>
                 <Icon size={18} />
               </span>
-              <h2 className={`font-display text-lg ${active ? 'text-accent' : 'text-ink'}`}>
-                {t(titleKey)}
-              </h2>
-              <p className='text-sm text-ink-muted mt-1'>{t(hintKey)}</p>
+              <span className='min-w-0'>
+                <span className={`block font-display text-lg leading-tight ${activa ? 'text-accent' : ''}`}>{t(`meals.${id}`)}</span>
+                <span className='block text-sm text-ink-muted mt-0.5'>{t(`meals.${id}Hint`)}</span>
+              </span>
             </button>
           )
         })}
       </div>
 
-      <div className='mt-8'>
-        {renderSelected()}
-      </div>
+      {plan && <div className='mt-8'><MealPlan plan={plan} /></div>}
     </div>
   )
 }

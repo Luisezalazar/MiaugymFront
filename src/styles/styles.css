@@ -33,6 +33,7 @@
     --color-surface: #f4f6f8;
     --color-raised: #ffffff;
     --color-sunken: #e9edf1;
+    --color-field: #ffffff;
     --color-line: #d5dbe1;
     --color-line-strong: #b9c2cb;
 
@@ -46,6 +47,8 @@
     --color-accent-hover: oklch(0.45 0.085 224.283);
     --color-accent-soft: oklch(0.956 0.045 203.388);
     --color-on-accent: #ffffff;
+    /* Canto de abajo de los botones principales (.btn-primary) */
+    --color-accent-edge: oklch(0.38 0.07 226);
 
     /* --- Semanticos --- */
     --color-success: #047857;
@@ -71,6 +74,7 @@
     --color-surface: #0f1214;
     --color-raised: #171b1e;
     --color-sunken: #0a0d0e;
+    --color-field: #0a0d0e;
     --color-line: #272d31;
     --color-line-strong: #3a4348;
 
@@ -82,6 +86,7 @@
     --color-accent-hover: oklch(0.789 0.154 211.53);
     --color-accent-soft: color-mix(in oklch, oklch(0.865 0.127 207.078) 14%, transparent);
     --color-on-accent: #04191d;
+    --color-accent-edge: oklch(0.6 0.115 215);
 
     --color-success: #34d399;
     --color-success-soft: color-mix(in oklch, #34d399 14%, transparent);
@@ -115,6 +120,152 @@ body {
 
 .app-main {
     flex: 1 0 auto;
+}
+
+/*
+  Botones y campos de toda la app.
+
+  Antes cada pantalla los escribia a mano y habia unas quince variantes de
+  tamano y redondeo. Los botones tienen un canto abajo y se hunden al
+  tocarlos, como una tecla. Van en la capa components: cualquier utilidad de
+  Tailwind puesta en el elemento (w-full, mt-6, text-danger) les gana.
+
+    .btn + .btn-primary | -secondary | -success | -danger | -dashed
+         + .btn-sm | .btn-lg   (medio: 44 px, lo comodo para el pulgar)
+         + .btn-icon           (cuadrado, solo icono)
+*/
+@layer components {
+    .btn {
+        --canto: 3px;
+        --canto-color: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 1.125rem;
+        border: 1px solid transparent;
+        border-radius: 0.875rem;
+        font-weight: 600;
+        line-height: 1.25;
+        text-align: center;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        box-shadow: 0 var(--canto) 0 var(--canto-color);
+        transition: background-color 150ms, color 150ms, border-color 150ms,
+            transform 90ms ease-out, box-shadow 90ms ease-out;
+    }
+    .btn:active:not(:disabled) {
+        transform: translateY(var(--canto));
+        box-shadow: 0 0 0 var(--canto-color);
+    }
+    .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    .btn-sm {
+        --canto: 2px;
+        min-height: 2.25rem;
+        padding: 0.375rem 0.875rem;
+        border-radius: 0.75rem;
+        font-size: 0.875rem;
+    }
+    .btn-lg {
+        min-height: 3.25rem;
+        padding: 0.75rem 1.25rem;
+        border-radius: 1rem;
+    }
+    .btn-icon { width: 3.25rem; min-height: 3.25rem; padding: 0; border-radius: 1rem; }
+    .btn-icon.btn-sm { width: 2.375rem; min-height: 2.375rem; border-radius: 0.75rem; }
+
+    .btn-primary {
+        --canto-color: var(--color-accent-edge);
+        background-color: var(--color-accent);
+        color: var(--color-on-accent);
+    }
+    .btn-secondary {
+        --canto: 2px;
+        --canto-color: var(--color-line-strong);
+        background-color: var(--color-raised);
+        border-color: var(--color-line-strong);
+        color: var(--color-ink);
+    }
+    .btn-success {
+        --canto-color: color-mix(in oklch, var(--color-success) 65%, black);
+        background-color: var(--color-success);
+        color: var(--color-on-accent);
+    }
+    .btn-danger {
+        --canto-color: color-mix(in oklch, #b91c1c 65%, black);
+        background-color: #b91c1c;
+        color: #fff;
+    }
+    .btn-dashed {
+        --canto: 1px;
+        border: 1px dashed var(--color-line-strong);
+        color: var(--color-ink-muted);
+    }
+
+    @media (hover: hover) {
+        .btn-primary:hover:not(:disabled) { background-color: var(--color-accent-hover); }
+        .btn-secondary:hover:not(:disabled) { background-color: var(--color-sunken); }
+        .btn-success:hover:not(:disabled),
+        .btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
+        .btn-dashed:hover:not(:disabled) { color: var(--color-accent); border-color: var(--color-accent); }
+    }
+
+    .campo {
+        min-height: 2.75rem;
+        padding: 0.5rem 0.875rem;
+        border: 1px solid var(--color-line-strong);
+        border-radius: 0.875rem;
+        background-color: var(--color-field);
+        color: var(--color-ink);
+        transition: border-color 150ms, box-shadow 150ms;
+    }
+    .campo-lg { min-height: 3.125rem; }
+    .campo::placeholder { color: var(--color-ink-faint); }
+    .campo:focus {
+        outline: none;
+        border-color: var(--color-accent);
+        box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent) 25%, transparent);
+    }
+    .campo:disabled { opacity: 0.6; }
+    /* El autocompletado del navegador pinta el campo de blanco: en oscuro no se leia. */
+    .campo:autofill {
+        -webkit-text-fill-color: var(--color-ink);
+        box-shadow: inset 0 0 0 100px var(--color-field);
+        caret-color: var(--color-ink);
+    }
+    .campo:autofill:focus {
+        box-shadow: inset 0 0 0 100px var(--color-field),
+            0 0 0 3px color-mix(in oklch, var(--color-accent) 25%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn { transition: none; }
+}
+
+/* Login: el gato sube al abrir la pantalla y baja los parpados con la contrasena. */
+@keyframes gato-asoma {
+    from { transform: translateY(45%); }
+    to { transform: none; }
+}
+.gato-asoma { animation: gato-asoma 550ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+.gato-parpado {
+    transform-origin: 50% 42%;
+    transform: scaleY(0);
+    transition: transform 160ms ease-in;
+}
+.gato-pestana { opacity: 0; transition: opacity 90ms; }
+[data-ojos='cerrados'] .gato-parpado { transform: scaleY(1); }
+[data-ojos='cerrados'] .gato-pestana { opacity: 1; transition-delay: 130ms; }
+@media (prefers-reduced-motion: reduce) {
+    .gato-asoma { animation: none; }
+    .gato-parpado, .gato-pestana { transition: none; }
 }
 
 /* El anillo de foco usa el acento en vez del azul por defecto del navegador. */

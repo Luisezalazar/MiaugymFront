@@ -78,13 +78,11 @@ export const EditRoutine = () => {
                 <div className="flex flex-wrap items-center justify-center gap-3 mt-6">
                     <button type="button"
                         onClick={() => { setFailedId(null); setAttempt(a => a + 1) }}
-                        className="inline-flex items-center gap-2 bg-accent text-on-accent
-                          hover:bg-accent-hover px-4 py-2.5 rounded-lg font-semibold transition">
+                        className="btn btn-primary">
                         <RotateCcw size={18} /> {t('form.retry')}
                     </button>
                     <Link to="/myRoutine"
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold
-                          border border-line text-ink-muted hover:text-ink transition">
+                        className="btn btn-secondary">
                         <ArrowLeft size={18} /> {t('train.back')}
                     </Link>
                 </div>
@@ -239,7 +237,7 @@ const EditRoutineForm = ({ routine }) => {
                         type="text"
                         value={nameRoutine}
                         onChange={(e) => setNameRoutine(e.target.value)}
-                        className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition'
+                        className='campo w-full'
                         placeholder={t('form.routineNamePlaceholder')}
                         required
                     />
@@ -337,8 +335,7 @@ const EditRoutineForm = ({ routine }) => {
                     listaClassName='-mr-[3.25rem]'
                     required />
                                     <button type='button' onClick={() => setPickerFor(index)}
-                                        className='flex items-center gap-1.5 px-3 py-2.5 rounded-lg shrink-0 text-sm font-medium
-                                            border border-line text-ink-muted hover:text-accent hover:border-accent transition'>
+                                        className='btn btn-secondary shrink-0'>
                                         <BookOpen size={16} />
                                         <span className='hidden sm:inline'>{t('form.catalog')}</span>
                                     </button>
@@ -352,7 +349,7 @@ const EditRoutineForm = ({ routine }) => {
                                         <input type="text" inputMode="decimal" value={exercise.weight ?? ''}
                                             id={`peso-ej-${index}`}
                                             onChange={(e) => handleChange(index, "weight", e.target.value)}
-                                            className={`w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition ${sinKg(exercise) ? '' : 'pr-11'}`}
+                                            className={`campo w-full ${sinKg(exercise) ? '' : 'pr-11'}`}
                                             placeholder={sinKg(exercise) ? t('track.bodyweight') : '0'} />
                                         {/* La unidad va dentro del campo y se toca para cambiarla:
                                             hay maquinas en libras. */}
@@ -372,13 +369,13 @@ const EditRoutineForm = ({ routine }) => {
                                     <input type="number" value={exercise.series}
                                         id={`series-ej-${index}`} inputMode="numeric"
                     onChange={(e) => handleChange(index, "series", e.target.value)} required min={1} step={1}
-                                        className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition' placeholder='0' />
+                                        className='campo w-full' placeholder='0' />
                                 </div>
                                 <div>
                                     <label className='block text-sm font-medium mb-1.5 text-ink'>{t('form.reps')}</label>
                                     <input type="text" value={exercise.repetitions}
                                         onChange={(e) => handleChange(index, "repetitions", e.target.value)}
-                                        className='w-full px-3 py-2.5 rounded-lg bg-sunken border border-line text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-accent transition' placeholder='8-10' />
+                                        className='campo w-full' placeholder='8-10' />
                                 </div>
                             </div>
                         </div>
@@ -386,9 +383,7 @@ const EditRoutineForm = ({ routine }) => {
                 </div>
 
                 <button type='button' onClick={addExercise}
-                    className='w-full flex items-center justify-center gap-2 mt-3 px-4 py-2.5
-                        rounded-lg border border-dashed border-line text-ink-muted
-                        hover:text-accent hover:border-accent transition'>
+                    className='btn btn-dashed w-full mt-3'>
                     <Plus size={18} /> {t('form.addExercise')}
                 </button>
 
@@ -396,7 +391,7 @@ const EditRoutineForm = ({ routine }) => {
                 <div className="mt-6 text-right">
                     <button
                         type='submit'
-                        className='w-full mt-2 px-4 py-2.5 rounded-lg font-semibold bg-accent text-on-accent hover:bg-accent-hover transition disabled:opacity-60 disabled:cursor-not-allowed'
+                        className='btn btn-primary w-full mt-2'
                         disabled={loading}
                     >
                         {loading ? t('form.updatingRoutine') : t('form.updateRoutine')}

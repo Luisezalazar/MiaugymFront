@@ -2,6 +2,7 @@ import { Github } from 'lucide-react'
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { useLang } from '../context/language'
+import { useAuth } from '../context/auth'
 
 const linkDefs = [
     { key: 'nav.calculator', href: "/calculator" },
@@ -14,6 +15,7 @@ const linkDefs = [
 
 export const Footer = () => {
     const { t } = useLang()
+    const { isAuthenticated } = useAuth()
 
     return (
         <footer className='shrink-0 bg-raised border-t border-line text-ink-muted'>
@@ -29,8 +31,8 @@ export const Footer = () => {
                         </p>
                     </div>
 
-                    {/* Links */}
-                    <nav aria-label={t('footer.navLabel')}>
+                    {/* Links: en el celular ya estan en la barra de abajo, y sin sesion llevan al login */}
+                    {isAuthenticated && <nav aria-label={t('footer.navLabel')} className='hidden lg:block'>
                         <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-faint mb-3">{t('footer.links')}</h3>
                         <ul className="space-y-2 text-sm">
                             {linkDefs.map((link) => (
@@ -41,7 +43,7 @@ export const Footer = () => {
                                 </li>
                             ))}
                         </ul>
-                    </nav>
+                    </nav>}
 
                     {/* Redes */}
                     <div>

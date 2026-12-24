@@ -151,13 +151,13 @@ export const Navbar = () => {
                         ) : (
                             <>
                                 <GuestControls />
-                                <Link
+                                {/* En el login el boton no llevaba a ningun lado */}
+                                {location.pathname === '/privacy' && <Link
                                     to="/login"
-                                    className="bg-accent text-on-accent hover:bg-accent-hover px-4 py-2 rounded-lg
-                                        text-sm font-semibold transition"
+                                    className="btn btn-primary btn-sm"
                                 >
                                     {t('nav.login')}
-                                </Link>
+                                </Link>}
                             </>
                         )}
                     </div>
