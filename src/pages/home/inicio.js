@@ -8,10 +8,13 @@ import { firmaDe, leerBorrador } from '../../services/workoutDraft'
 
 export const mayuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1)
 
-/* "Empuje (pecho, hombro, triceps)": lo del parentesis va en un renglon chico. */
+/*
+  "Empuje (pecho, hombro, triceps)": lo del parentesis va en un renglon chico.
+  En una copia, "(copia)" queda con el nombre.
+*/
 export const partirNombre = (nombre) => {
-    const m = /^(.+?)\s*\((.+)\)$/.exec(nombre)
-    return m ? [m[1], mayuscula(m[2])] : [nombre, '']
+    const m = /^(.+?)\s*\(([^()]+)\)(\s*\([^()]+\))?$/.exec(nombre)
+    return m ? [m[1] + (m[3] || ''), mayuscula(m[2])] : [nombre, '']
 }
 
 /** Los siete dias de la semana de `hoy`, de lunes a domingo. */

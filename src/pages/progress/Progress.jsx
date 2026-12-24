@@ -7,6 +7,7 @@ import { BASE_URL } from '../../services/apiConfig'
 import { fechaLocal, sumarDias, diaDeSemana } from '../../services/localDate'
 import { ProgressChart } from '../../component/ProgressChart'
 import { formatSets, formatWeight } from '../../services/format'
+import { MapaMusculos } from './MapaMusculos'
 import { EditWorkout } from '../../component/workout/EditWorkout'
 
 const SEMANAS = 20   // ~5 meses: entra en una pantalla sin scroll horizontal en desktop
@@ -276,6 +277,8 @@ export const Progress = () => {
                     </p>
                 )
             )}
+
+            <MapaMusculos sesiones={sessions} hoy={hoy} />
 
             {/* Calendario */}
             <section className="mt-8">

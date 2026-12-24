@@ -123,7 +123,24 @@ const FORMAS_ESPALDA = {
 
 /* ---------- Componente ---------- */
 
-const Figura = ({ formas, espalda, seleccion, onElegir, titulo }) => {
+const APAGADA = 'fill-[color-mix(in_oklab,var(--color-ink)_24%,var(--color-raised))] stroke-[color-mix(in_oklab,var(--color-ink)_45%,var(--color-raised))]'
+
+// Cuanto se trabajo la zona, de nada a mucho.
+const NIVELES = [
+    APAGADA,
+    'fill-[color-mix(in_oklab,var(--color-accent)_35%,var(--color-raised))] stroke-accent',
+    'fill-[color-mix(in_oklab,var(--color-accent)_65%,var(--color-raised))] stroke-accent',
+    'fill-accent stroke-accent',
+]
+
+const claseDeZona = (activa, nivel) => {
+    // Con niveles el color ya dice cuanto trabajaste: la elegida se marca con el borde.
+    if (nivel !== undefined) return `${NIVELES[nivel]} ${activa ? 'stroke-ink! stroke-[3]!' : 'hover:stroke-ink!'}`
+    if (activa) return 'fill-accent stroke-accent'
+    return `${APAGADA} hover:fill-[color-mix(in_oklab,var(--color-accent)_45%,var(--color-raised))] hover:stroke-accent`
+}
+
+const Figura = ({ formas, espalda, seleccion, onElegir, titulo, niveles, describir }) => {
     const { t } = useLang()
     return (
         <figure className="flex flex-col items-center">
@@ -131,7 +148,8 @@ const Figura = ({ formas, espalda, seleccion, onElegir, titulo }) => {
                 <Silueta espalda={espalda} />
                 {Object.entries(formas).map(([id, forma]) => {
                     const activa = seleccion === id
-                    const etiqueta = t(REGIONES[id].key)
+                    const nombre = t(REGIONES[id].key)
+                    const etiqueta = describir ? `${nombre}: ${describir(id)}` : nombre
                     return (
                         <g
                             key={id}
@@ -145,9 +163,7 @@ const Figura = ({ formas, espalda, seleccion, onElegir, titulo }) => {
                             }}
                             className={`cursor-pointer outline-none transition-colors stroke-[0.7]
                                 focus-visible:stroke-accent focus-visible:stroke-2
-                                ${activa
-                                    ? 'fill-accent stroke-accent'
-                                    : 'fill-[color-mix(in_oklab,var(--color-ink)_24%,var(--color-raised))] stroke-[color-mix(in_oklab,var(--color-ink)_45%,var(--color-raised))] hover:fill-[color-mix(in_oklab,var(--color-accent)_45%,var(--color-raised))] hover:stroke-accent'}`}
+                                ${claseDeZona(activa, niveles && (niveles[id] || 0))}`}
                         >
                             <title>{etiqueta}</title>
                             {forma}
@@ -161,12 +177,30 @@ const Figura = ({ formas, espalda, seleccion, onElegir, titulo }) => {
     )
 }
 
-export const BodyMap = ({ seleccion, onElegir }) => {
+/* Las dos caras en chico, solo para mirar: el texto de al lado dice lo mismo. */
+export const CuerpoMini = ({ niveles }) => (
+    <span aria-hidden="true" className="flex gap-1 shrink-0 self-center">
+        {[FORMAS_FRENTE, FORMAS_ESPALDA].map((formas, i) => (
+            <svg key={i} viewBox="14 0 132 312" className="h-28 w-12 stroke-[0.7]">
+                <Silueta espalda={i === 1} />
+                {Object.entries(formas).map(([id, forma]) => (
+                    <g key={id} className={NIVELES[niveles[id] || 0]}>{forma}</g>
+                ))}
+            </svg>
+        ))}
+    </span>
+)
+
+/*
+  Sin `niveles` elige musculos en el catalogo. Con `niveles` ({ pecho: 0..3 })
+  pinta cada zona segun lo trabajado; `describir(id)` lo dice en palabras.
+*/
+export const BodyMap = ({ seleccion, onElegir, niveles, describir }) => {
     const { t } = useLang()
     return (
         <div className="grid grid-cols-2 gap-2 sm:gap-6 max-w-sm mx-auto">
-            <Figura formas={FORMAS_FRENTE} seleccion={seleccion} onElegir={onElegir} titulo={t('body.front')} />
-            <Figura formas={FORMAS_ESPALDA} espalda seleccion={seleccion} onElegir={onElegir} titulo={t('body.back')} />
+            <Figura formas={FORMAS_FRENTE} seleccion={seleccion} onElegir={onElegir} niveles={niveles} describir={describir} titulo={t('body.front')} />
+            <Figura formas={FORMAS_ESPALDA} espalda seleccion={seleccion} onElegir={onElegir} niveles={niveles} describir={describir} titulo={t('body.back')} />
         </div>
     )
 }

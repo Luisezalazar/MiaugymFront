@@ -1,20 +1,61 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
-import { BookOpen, Copy, Dumbbell, Edit, MoreVertical, Plus, Timer, Trash, X } from 'lucide-react'
+import { BookOpen, Dumbbell, Plus } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
+import { diasEntre, fechaLocal, sumarDias } from '../../services/localDate'
+import { rutinaEmpezada, rutinaQueSigue, sesionDeHoy } from '../home/inicio'
+import { TarjetaRutina } from './TarjetaRutina'
 
 export const MyRoutine = () => {
 
   const [routines, setRoutines] = useState([])
-  const { user, getToken } = useAuth();
+  const { user, getToken, authFetch } = useAuth();
   const { t } = useLang()
   const [menu, setMenu] = useState(null)
   const navigate = useNavigate();
   const [loadingDelete, setLoadingDelete] = useState(null)
   const [loadingCopy, setLoadingCopy] = useState(null)
   const [loading, setLoading] = useState(false)
+  // Lo ultimo que entrenaste, para marcar la que toca. null = cargando o sin conexion.
+  const [actividad, setActividad] = useState(null)
+  const hoy = useMemo(() => fechaLocal(), [])
+
+  useEffect(() => {
+    if (!user) return
+    let vigente = true
+    const pedir = (ruta) => authFetch(`${BASE_URL}${ruta}`)
+      .then(r => r.ok ? r.json() : Promise.reject(new Error(`${ruta}: HTTP ${r.status}`)))
+    Promise.all([
+      pedir(`/session/getSessions?from=${sumarDias(hoy, -120)}&limit=200`),
+      pedir(`/session/getStats?today=${hoy}`),
+    ])
+      .then(([sesiones, stats]) => { if (vigente) setActividad({ sesiones, stats }) })
+      .catch(e => console.error('Error cargando la actividad:', e))
+    return () => { vigente = false }
+  }, [user, authFetch, hoy])
+
+  // Rutina -> dias desde la ultima vez.
+  const ultimaVez = useMemo(() => {
+    if (!actividad) return undefined
+    const dias = {}
+    for (const s of actividad.sesiones) {
+      const n = Math.max(0, diasEntre(s.localDate, hoy))
+      if (s.routineId && !(dias[s.routineId] <= n)) dias[s.routineId] = n
+    }
+    return dias
+  }, [actividad, hoy])
+
+  // La misma cuenta que el inicio, para que las dos pantallas digan lo mismo.
+  const marcada = useMemo(() => {
+    const empezada = rutinaEmpezada(routines)
+    if (empezada) return { id: empezada.id, marca: 'empezada' }
+    const sigue = actividad && rutinaQueSigue(routines, actividad.sesiones)
+    if (!sigue) return null
+    const hoyNo = sesionDeHoy(actividad.sesiones, hoy) || actividad.stats?.hoyDescanso
+    return { id: sigue.id, marca: hoyNo ? 'proxima' : 'hoy' }
+  }, [routines, actividad, hoy])
 
 
   const fetchUserRoutines = async () => {
@@ -161,99 +202,22 @@ export const MyRoutine = () => {
       ) : routines.length > 0 ? (
 
         <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-          {routines.map((routine) => {
-            const exercises = routine.routineExercise || []
-            return (
-              <div key={routine.id}
-                className='relative group bg-raised border border-line rounded-xl
-                  hover:border-accent transition'>
-
-                {/* Area principal: toda la tarjeta abre la rutina */}
-                <button onClick={() => handleSeeRoutine(routine)}
-                  className='w-full text-left p-5 pr-12 cursor-pointer'>
-
-                  <h2 className='text-lg font-display text-ink truncate'>
-                    {routine.name}
-                  </h2>
-
-                  {/* Metadatos: lo que antes habia que abrir la rutina para saber */}
-                  <div className='flex items-center gap-4 mt-2 text-sm text-ink-muted'>
-                    <span className='flex items-center gap-1.5'>
-                      <Dumbbell size={15} />
-                      {exercises.length} {exercises.length === 1 ? t('routine.exercise') : t('routine.exercises')}
-                    </span>
-                    {routine.duration ? (
-                      <span className='flex items-center gap-1.5'>
-                        <Timer size={15} />
-                        {routine.duration}s {t('routine.rest')}
-                      </span>
-                    ) : null}
-                  </div>
-
-                  {/* Vista previa de los primeros ejercicios */}
-                  {exercises.length > 0 && (
-                    <ul className='mt-4 pt-4 border-t border-line space-y-1.5'>
-                      {exercises.slice(0, 3).map((ex) => (
-                        <li key={ex.id} className='flex justify-between gap-3 text-sm'>
-                          <span className='text-ink-muted truncate'>{ex.name}</span>
-                          <span className='text-ink-faint shrink-0 tabular-nums'>
-                            {ex.series}×{ex.repetitions}
-                          </span>
-                        </li>
-                      ))}
-                      {exercises.length > 3 && (
-                        <li className='text-xs text-ink-faint pt-1'>
-                          +{exercises.length - 3} {t('routine.more')}
-                        </li>
-                      )}
-                    </ul>
-                  )}
-                </button>
-
-                {/* Menu contextual */}
-                <button onClick={() => setMenu(menu === routine.id ? null : routine.id)}
-                  aria-label={t('routine.options')}
-                  className='absolute top-3 right-3 p-2 rounded-md text-ink-muted
-                    hover:text-ink hover:bg-sunken transition'>
-                  {menu === routine.id ? <X size={18} /> : <MoreVertical size={18} />}
-                </button>
-
-                {menu === routine.id && (
-                  <>
-                    {/* Capa invisible: cerrar tocando fuera del menu */}
-                    <div className='fixed inset-0 z-10' onClick={() => setMenu(null)} />
-
-                    <div className='absolute top-12 right-3 z-20 w-40 py-1
-                      bg-raised border border-line rounded-lg shadow-lg'>
-                      <button onClick={() => handleEdit(routine)}
-                        className='flex items-center gap-2.5 w-full px-3 py-2 text-sm
-                          text-ink-muted hover:text-ink hover:bg-sunken transition'>
-                        <Edit size={16} /> {t('routine.edit')}
-                      </button>
-
-                      <button onClick={() => handleDuplicate(routine)}
-                        disabled={loadingCopy === routine.id}
-                        className='flex items-center gap-2.5 w-full px-3 py-2 text-sm
-                          text-ink-muted hover:text-ink hover:bg-sunken transition disabled:opacity-50'>
-                        <Copy size={16} />
-                        {loadingCopy === routine.id ? t('routine.duplicating') : t('routine.duplicate')}
-                      </button>
-
-                      <button
-                        onClick={() => handleDelete(routine.id)}
-                        className='flex items-center gap-2.5 w-full px-3 py-2 text-sm
-                          text-danger hover:bg-danger-soft transition disabled:opacity-50'
-                        disabled={loadingDelete === routine.id}
-                      >
-                        <Trash size={16} />
-                        {loadingDelete === routine.id ? t('routine.deleting') : t('routine.delete')}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            )
-          })}
+          {routines.map((routine) => (
+            <TarjetaRutina
+              key={routine.id}
+              rutina={routine}
+              marca={marcada?.id === routine.id ? marcada.marca : null}
+              hace={ultimaVez && (ultimaVez[routine.id] ?? null)}
+              menuAbierto={menu === routine.id}
+              onMenu={() => setMenu(menu === routine.id ? null : routine.id)}
+              onAbrir={() => handleSeeRoutine(routine)}
+              onEditar={() => handleEdit(routine)}
+              onDuplicar={() => handleDuplicate(routine)}
+              onEliminar={() => handleDelete(routine.id)}
+              copiando={loadingCopy === routine.id}
+              borrando={loadingDelete === routine.id}
+            />
+          ))}
         </div>
       ) : (
         /* Estado vacio con salida clara, en vez de una linea de texto gris */

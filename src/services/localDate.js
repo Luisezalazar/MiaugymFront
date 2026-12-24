@@ -24,6 +24,12 @@ export const sumarDias = (iso, dias) => {
     return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`
 }
 
+/** Dias que van de una fecha a otra (positivo si `hasta` es posterior). */
+export const diasEntre = (desde, hasta) => {
+    const utc = (iso) => { const [y, m, d] = iso.split('-').map(Number); return Date.UTC(y, m - 1, d) }
+    return Math.round((utc(hasta) - utc(desde)) / 86400000)
+}
+
 /** Dia de la semana de una fecha "YYYY-MM-DD": 0 domingo … 6 sabado. */
 export const diaDeSemana = (iso) => {
     const [y, m, d] = iso.split('-').map(Number)
