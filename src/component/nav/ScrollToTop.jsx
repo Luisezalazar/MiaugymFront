@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
 
 /*
@@ -13,7 +13,12 @@ export const ScrollToTop = () => {
     const { pathname } = useLocation()
     const tipo = useNavigationType()
 
+    // Misma pantalla (abrir la ficha de un ejercicio, pasar de paso): no se mueve.
+    const anterior = useRef(pathname)
+
     useEffect(() => {
+        if (anterior.current === pathname) return
+        anterior.current = pathname
         if (tipo !== 'POP') window.scrollTo(0, 0)
     }, [pathname, tipo])
 

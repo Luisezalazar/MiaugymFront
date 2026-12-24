@@ -1,18 +1,14 @@
 import React, { useState } from 'react'
 import { ChevronDown, Pencil, StickyNote, Trash2 } from 'lucide-react'
 import { useLang } from '../../context/language'
-import { formatSets, formatWeight } from '../../services/format'
+import { useAbrirFicha } from '../../component/ficha/useAbrirFicha'
+import { formatRegistro } from '../../services/format'
 import { seriesDe } from './progreso'
-
-/* Sin peso ni reps queda solo "3/3", sin un punto suelto. */
-const detalleDe = (l) => {
-    const peso = l.setWeights?.length ? formatSets(l.setWeights, l.unit, l.setReps) : formatWeight(l.weight, l.unit)
-    return `${peso ? `${peso} · ` : ''}${l.completedSets}/${l.plannedSets}`
-}
 
 /* Un entrenamiento del historial: cerrado es un renglon, abierto trae todo. */
 export const Entrenamiento = ({ sesion, fecha, abiertoAlInicio, onEditar, onBorrar }) => {
     const { t, lang } = useLang()
+    const abrirFicha = useAbrirFicha()
     const [abierto, setAbierto] = useState(abiertoAlInicio)
     // Borrar es en dos pasos dentro de la tarjeta, sin el confirm() del navegador.
     const [confirmando, setConfirmando] = useState(false)
@@ -38,8 +34,9 @@ export const Entrenamiento = ({ sesion, fecha, abiertoAlInicio, onEditar, onBorr
                         <ul className="pt-3 border-t border-line space-y-1.5">
                             {sesion.logs.map(l => (
                                 <li key={l.id} className="flex justify-between gap-3 text-sm">
-                                    <span className="min-w-0 break-words">{l.name}</span>
-                                    <span className="text-ink-muted text-right tabular-nums">{detalleDe(l)}</span>
+                                    <button type="button" onClick={() => abrirFicha(l.name, l.exercise?.slug)} title={t('ficha.open')}
+                                        className="min-w-0 break-words text-left underline decoration-line-strong underline-offset-4 hover:text-accent transition">{l.name}</button>
+                                    <span className="text-ink-muted text-right tabular-nums">{formatRegistro(l)}</span>
                                 </li>
                             ))}
                         </ul>

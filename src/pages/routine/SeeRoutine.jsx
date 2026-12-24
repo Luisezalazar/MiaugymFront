@@ -1,4 +1,4 @@
-import { Check, ArrowLeft, Minus, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus, TrendingUp, X, ArrowLeftRight, Plus } from 'lucide-react'
+import { Check, ArrowLeft, Minus, RotateCcw, Pause, Play, LayoutList, Focus, Flag, Pencil, History, ImagePlus, TrendingUp, X, ArrowLeftRight, Plus, Info } from 'lucide-react'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ExerciseFrame } from '../../component/ExerciseFrame'
@@ -18,6 +18,7 @@ import { SinIlustracion } from '../../component/ExerciseArt'
 import { ExercisePicker } from '../../component/ExercisePicker'
 import { CambioDeHoy } from '../../component/workout/CambioDeHoy'
 import { aplicarCambios, reemplazoDe, ejercicioSumado, sinIndice } from '../../component/workout/cambios'
+import { useAbrirFicha } from '../../component/ficha/useAbrirFicha'
 import { partirNombre } from '../home/inicio'
 import { usePantallaActiva } from '../../services/pantallaActiva'
 import { leerBorrador, guardarBorrador, borrarBorrador, firmaDe } from '../../services/workoutDraft'
@@ -119,6 +120,7 @@ export const SeeRoutine = () => {
     const changeView = (v) => { setView(v); localStorage.setItem('routineView', v) }
 
     const { getToken, authFetch } = useAuth()
+    const abrirFicha = useAbrirFicha()
     usePantallaActiva(Boolean(routine))
     // Ultimo registro de cada ejercicio, para saber con cuanto venias.
     const [ultimos, setUltimos] = useState({})
@@ -653,9 +655,12 @@ export const SeeRoutine = () => {
 
                                 <div className='flex items-start justify-between gap-3'>
                                     <div className='min-w-0'>
-                                        <h2 className={`font-display text-lg truncate
+                                        <h2 className={`font-display text-lg leading-snug
                                             ${isDone ? 'text-ink-muted line-through' : 'text-ink'}`}>
-                                            {e.name}
+                                            <button type='button' onClick={() => abrirFicha(e.name, e.exercise?.slug)} title={t('ficha.open')}
+                                                className='text-left hover:text-accent transition break-words'>
+                                                {e.name} <Info size={16} aria-label={t('ficha.open')} className='inline align-[-0.1em] text-ink-muted' />
+                                            </button>
                                         </h2>
 
                                         {/* Las 3 poses del movimiento, si el ejercicio

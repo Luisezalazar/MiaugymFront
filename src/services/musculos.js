@@ -9,6 +9,13 @@ import { REGIONES } from '../component/bodyRegions'
 const REGION_DE = Object.fromEntries(
     Object.entries(REGIONES).flatMap(([id, r]) => r.muscles.map(m => [m, id])))
 
+/** Zonas del dibujo que trabaja un ejercicio del catalogo: { principal, otras } */
+export const regionesDe = (ejercicio) => {
+    const principal = REGION_DE[ejercicio?.primaryMuscle] ?? null
+    const otras = [...new Set((ejercicio?.secondaryMuscles || []).map(m => REGION_DE[m]))].filter(id => id && id !== principal)
+    return { principal, otras }
+}
+
 // Las que se avisan como "sin entrenar": las chicas (antebrazos, aductores…)
 // ya trabajan de costado y marcarlas todas las semanas seria ruido.
 export const PRINCIPALES = ['pecho', 'dorsales', 'hombros', 'biceps', 'triceps', 'abdomen', 'gluteos', 'cuadriceps', 'isquios', 'gemelos']

@@ -231,9 +231,8 @@ export const AuthProvider = ({ children }) => {
     }
 
     // Obtain token
-    const getToken = () => {
-        return localStorage.getItem('token')
-    }
+    // Siempre la misma funcion: hay pantallas que recargan sus datos si cambia.
+    const getToken = useCallback(() => localStorage.getItem('token'), [])
 
     // Shared values
     const value = {

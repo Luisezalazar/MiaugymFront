@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Minus, Pencil } from 'lucide-react'
-import { ExerciseFrame } from './ExerciseFrame'
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Info, Minus, Pencil } from 'lucide-react'
+import { MovingFrames } from './MovingFrames'
+import { useAbrirFicha } from './ficha/useAbrirFicha'
 import { formatWeight } from '../services/format'
 import { resumenSeries, seriesHechas } from './workout/setsModel'
 import { SinIlustracion } from './ExerciseArt'
@@ -15,26 +16,6 @@ import { CambioDeHoy } from './workout/CambioDeHoy'
   celular se arrastra con el dedo con la inercia del sistema, y en escritorio
   quedan las flechas. Al completar un ejercicio pasa solo al siguiente.
 */
-
-/** Cicla los 3 frames para que se vea el movimiento, no una pose suelta. */
-const MovingFrames = ({ slug, frameCount = 3, size = 190, tone = 'accent' }) => {
-    const [frame, setFrame] = useState(1)
-
-    useEffect(() => {
-        if (!slug) return
-        // Respeta a quien pidio menos movimiento en el sistema.
-        const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        if (quieto) return
-
-        const id = setInterval(() => {
-            setFrame(f => (f % frameCount) + 1)
-        }, 750)
-        return () => clearInterval(id)
-    }, [slug, frameCount])
-
-    if (!slug) return null
-    return <ExerciseFrame slug={slug} index={frame} frameCount={frameCount} size={size} tone={tone} />
-}
 
 export const ExerciseFocus = ({
     exercises,
@@ -51,6 +32,7 @@ export const ExerciseFocus = ({
 }) => {
     const scroller = useRef(null)
     const { t } = useLang()
+    const abrirFicha = useAbrirFicha()
     const [posicion, setActive] = useState(0)
     // Al quitar el ultimo ejercicio la posicion puede quedar pasada del final.
     const active = Math.min(posicion, exercises.length - 1)
@@ -171,7 +153,10 @@ export const ExerciseFocus = ({
                                 <div>
                                     <h2 className={`text-xl sm:text-2xl font-display
                                         ${isDone ? 'text-ink-muted line-through' : 'text-ink'}`}>
-                                        {e.name}
+                                        <button type="button" onClick={() => abrirFicha(e.name, e.exercise?.slug)} title={t('ficha.open')}
+                                            className="hover:text-accent transition">
+                                            {e.name} <Info size={17} aria-label={t('ficha.open')} className="inline align-[-0.1em] text-ink-muted" />
+                                        </button>
                                     </h2>
                                     <p className="text-sm text-ink-muted mt-1 tabular-nums">
                                         {formatWeight(e.weight, e.unit) && `${formatWeight(e.weight, e.unit)} · `}{e.series} × {e.repetitions}

@@ -19,9 +19,10 @@ const MARGEN = { top: 12, right: 10, bottom: 22, left: 34 }
 /*
   Tambien dibuja el peso corporal (pantalla Peso): ahi llega `meta`, que se
   marca con una linea, y la diferencia es buena si te acerca a la meta (bajar
-  no siempre es malo, ni subir siempre bueno).
+  no siempre es malo, ni subir siempre bueno). `sufijo` cambia la unidad que
+  se escribe cuando no es un peso ("reps").
 */
-export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
+export const ProgressChart = ({ datos, meta = null, vacio = null, sufijo = null }) => {
     const { t, lang } = useLang()
 
     /*
@@ -49,6 +50,7 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
         return <p className="text-sm text-ink-faint">{vacio ?? t('track.progressionEmpty')}</p>
     }
 
+    const medida = sufijo ?? u
     const conMeta = Number.isFinite(meta) && meta > 0
     const pesos = [...puntos.map(p => p.peso), ...(conMeta ? [meta] : [])]
     const min = Math.min(...pesos)
@@ -87,7 +89,7 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
                 viewBox={`0 0 ${ANCHO} ${ALTO}`}
                 className="w-full h-auto"
                 role="img"
-                aria-label={`${t('track.progression')}: ${num(primero.peso)} ${u} → ${num(ultimo.peso)} ${u}`}
+                aria-label={`${t('track.progression')}: ${num(primero.peso)} ${medida} → ${num(ultimo.peso)} ${medida}`}
             >
                 {/* Referencias de mínimo y máximo */}
                 {[max, min].map((v, i) => (
@@ -131,7 +133,7 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
                         r={i === puntos.length - 1 ? 4 : 2.5}
                         fill="var(--color-accent)"
                     >
-                        <title>{`${fechaCorta(p.localDate)}: ${num(p.peso)} ${u}`}</title>
+                        <title>{`${fechaCorta(p.localDate)}: ${num(p.peso)} ${medida}`}</title>
                     </circle>
                 ))}
 
@@ -147,11 +149,11 @@ export const ProgressChart = ({ datos, meta = null, vacio = null }) => {
 
             <div className="flex items-baseline justify-between mt-1 text-sm">
                 <span className="text-ink-muted tabular-nums">
-                    {num(primero.peso)} {u} → <span className="font-semibold text-ink">{num(ultimo.peso)} {u}</span>
+                    {num(primero.peso)} {medida} → <span className="font-semibold text-ink">{num(ultimo.peso)} {medida}</span>
                 </span>
                 {diferencia !== 0 && (
                     <span className={`font-medium tabular-nums ${mejora ? 'text-success' : 'text-warning'}`}>
-                        {diferencia > 0 ? '+' : ''}{num(Math.round(diferencia * 10) / 10)} {u}
+                        {diferencia > 0 ? '+' : ''}{num(Math.round(diferencia * 10) / 10)} {medida}
                     </span>
                 )}
             </div>

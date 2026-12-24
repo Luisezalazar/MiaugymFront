@@ -28,6 +28,7 @@ import { BottomNav } from './component/nav/BottomNav'
 import { Onboarding } from './pages/onboarding/Onboarding'
 import { Guide } from './pages/guide/Guide'
 import { Privacy } from './pages/privacy/Privacy'
+import { FichaEjercicio } from './component/ficha/FichaEjercicio'
 import { ScrollToTop } from './component/nav/ScrollToTop'
 
 export const App = () => {
@@ -77,6 +78,9 @@ export const App = () => {
         {/* Pestañas del celular. Va despues del footer porque incluye un
             espaciador que tiene que quedar al final de la pagina. */}
         <BottomNav />
+
+        {/* Se abre encima de cualquier pantalla (ver useAbrirFicha) */}
+        <FichaEjercicio />
 
         {/* Avisa si quedaron entrenamientos sin subir */}
         <OfflineBadge />

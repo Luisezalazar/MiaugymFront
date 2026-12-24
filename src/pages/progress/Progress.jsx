@@ -72,8 +72,6 @@ export const Progress = () => {
     const [sessions, setSessions] = useState([])
     const [cargando, setCargando] = useState(true)
     const [error, setError] = useState(false)
-    // Sube con cada carga: los records vuelven a pedir su progresion.
-    const [version, setVersion] = useState(0)
     const [records, setRecords] = useState({ records: [], volumeByMuscle: [], totalVolume: 0 })
     // Entrenamiento que se esta editando (null = ninguno).
     const [editando, setEditando] = useState(null)
@@ -116,7 +114,6 @@ export const Progress = () => {
                 setStats(s)
                 setSessions(Array.isArray(ses) ? ses : [])
                 setRecords(rec)
-                setVersion(v => v + 1)
             })
             // Si ya habia datos se quedan: solo se avisa cuando no hay nada para mostrar.
             .catch(err => { console.error('Error cargando el progreso:', err); setError(true) })
@@ -272,7 +269,7 @@ export const Progress = () => {
 
             <MapaMusculos sesiones={sessions} hoy={hoy} />
 
-            {records.records.length > 0 && <Records key={version} records={records.records} sesiones={sessions} />}
+            {records.records.length > 0 && <Records records={records.records} sesiones={sessions} />}
 
             {/* Calendario */}
             <section className="mt-8">

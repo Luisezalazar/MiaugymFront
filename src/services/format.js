@@ -75,3 +75,9 @@ export const formatSets = (setWeights, unit = 'kg', setReps = []) => {
     const todasNumericas = series.every(numerico)
     return todasNumericas ? `${series.join(' · ')} ${u}` : series.join(' · ')
 }
+
+/** Un registro en un renglon. Sin peso ni reps queda solo "3/3". */
+export const formatRegistro = (l) => {
+    const peso = l.setWeights?.length ? formatSets(l.setWeights, l.unit, l.setReps) : formatWeight(l.weight, l.unit)
+    return `${peso ? `${peso} · ` : ''}${l.completedSets}/${l.plannedSets}`
+}

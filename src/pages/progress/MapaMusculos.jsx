@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { BodyMap } from '../../component/BodyMap'
 import { REGIONES } from '../../component/bodyRegions'
+import { useAbrirFicha } from '../../component/ficha/useAbrirFicha'
 import { useLang } from '../../context/language'
 import { sumarDias } from '../../services/localDate'
 import { musculosDe, nivelSemanal, PRINCIPALES } from '../../services/musculos'
@@ -9,6 +10,7 @@ import { semanaDe } from '../home/inicio'
 /* El cuerpo pintado segun las series de la semana. Tocar una zona la detalla. */
 export const MapaMusculos = ({ sesiones, hoy }) => {
     const { t } = useLang()
+    const abrirFicha = useAbrirFicha()
     const [pasada, setPasada] = useState(false)
     const [elegida, setElegida] = useState(null)
 
@@ -71,7 +73,8 @@ export const MapaMusculos = ({ sesiones, hoy }) => {
                                         <ul className="mt-2 space-y-1">
                                             {detalle.ejercicios.map(e => (
                                                 <li key={e.name} className="flex justify-between gap-3 text-sm">
-                                                    <span className="min-w-0 break-words">{e.name}</span>
+                                                    <button type="button" onClick={() => abrirFicha(e.name)} title={t('ficha.open')}
+                                                        className="min-w-0 break-words text-left underline decoration-line-strong underline-offset-4 hover:text-accent transition">{e.name}</button>
                                                     <span className="shrink-0 text-ink-muted tabular-nums">{series(e.series)}</span>
                                                 </li>
                                             ))}
