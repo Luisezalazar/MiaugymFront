@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/auth'
-import { BookOpen, Dumbbell, Plus } from 'lucide-react'
+import { BookOpen, Dumbbell, Plus, Search } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { diasEntre, fechaLocal, sumarDias } from '../../services/localDate'
@@ -172,14 +172,19 @@ export const MyRoutine = () => {
           )}
         </div>
 
-        <div className='flex flex-wrap items-center gap-2'>
+        <div className='flex flex-wrap items-center gap-2 w-full sm:w-auto'>
           <Link to="/guide"
-            className='btn btn-secondary'>
+            className='btn btn-secondary flex-1 sm:flex-none'>
             <BookOpen size={18} />
-            <span>{t('nav.guide')}</span>
+            <span>{t('routine.guideShort')}</span>
+          </Link>
+          <Link to="/exercises"
+            className='btn btn-secondary flex-1 sm:flex-none'>
+            <Search size={18} />
+            <span>{t('cat.title')}</span>
           </Link>
           <Link to="/createRoutine"
-            className='btn btn-primary'>
+            className='btn btn-primary w-full sm:w-auto'>
             <Plus size={18} />
             {t('routine.create')}
           </Link>

@@ -11,6 +11,7 @@ import { REGIONES } from '../bodyRegions'
 import { SinIlustracion } from '../ExerciseArt'
 import { MovingFrames } from '../MovingFrames'
 import { ProgressChart } from '../ProgressChart'
+import { SumarARutina } from './SumarARutina'
 import { TOPE, fechaCorta, medir } from './ficha'
 
 const A_LA_VISTA = 5
@@ -22,7 +23,7 @@ const A_LA_VISTA = 5
   Se busca por nombre, igual que los records: conviven ejercicios del catalogo
   y escritos a mano, y el nombre esta siempre.
 */
-const Ficha = ({ name, slug, onClose }) => {
+const Ficha = ({ name, slug, onClose, puedeSumar }) => {
     const { authFetch } = useAuth()
     const { t, lang } = useLang()
     const [datos, setDatos] = useState(null)
@@ -186,13 +187,15 @@ const Ficha = ({ name, slug, onClose }) => {
                         </>
                     )}
                 </div>
+
+                {puedeSumar && datos && <SumarARutina name={name} ejercicio={ejercicio} />}
             </div>
         </div>
     )
 }
 
 export const FichaEjercicio = () => {
-    const { state } = useLocation()
+    const { state, pathname } = useLocation()
     const { isAuthenticated } = useAuth()
     const navigate = useNavigate()
     const ficha = state?.ficha
@@ -206,5 +209,7 @@ export const FichaEjercicio = () => {
     }, [navigate])
 
     if (!ficha?.name || !isAuthenticated) return null
-    return <Ficha key={ficha.name} name={ficha.name} slug={ficha.slug} onClose={cerrar} />
+    // Entrenando no se cambia la rutina: para eso esta "Sumar un ejercicio" de hoy.
+    return <Ficha key={ficha.name} name={ficha.name} slug={ficha.slug} onClose={cerrar}
+        puedeSumar={!pathname.toLowerCase().startsWith('/seeroutine')} />
 }
