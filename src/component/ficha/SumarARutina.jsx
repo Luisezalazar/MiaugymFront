@@ -5,12 +5,13 @@ import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { valoresPara } from '../../services/armarRutina'
+import { leerEdicion } from '../../services/borradorRutina'
 import { esquemaPara } from '../../services/planEntrenamiento'
 import { firmaDe, leerBorrador } from '../../services/workoutDraft'
 
 /* Pie de la ficha: suma el ejercicio al final de una rutina tuya. */
 export const SumarARutina = ({ name, ejercicio }) => {
-    const { authFetch, perfil } = useAuth()
+    const { user, authFetch, perfil } = useAuth()
     const { t } = useLang()
     const [abierto, setAbierto] = useState(false)
     const [rutinas, setRutinas] = useState(null)
@@ -72,8 +73,9 @@ export const SumarARutina = ({ name, ejercicio }) => {
     const estadoDe = (r) => {
         const lista = r.routineExercise || []
         if (lista.some(e => (ejercicio?.id && e.exerciseId === ejercicio.id) || e.name === name)) return 'esta'
-        // Cambiarle los ejercicios descartaria las series ya anotadas.
-        return leerBorrador(r.id, firmaDe(lista)) ? 'empezada' : null
+        // Cambiarle los ejercicios descartaria las series ya anotadas o lo que estabas editando.
+        if (leerBorrador(r.id, firmaDe(lista))) return 'empezada'
+        return leerEdicion(user.id, r) ? 'sinGuardar' : null
     }
 
     return (

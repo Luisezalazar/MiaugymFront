@@ -5,6 +5,7 @@ import { BookOpen, Dumbbell, Plus, Search } from 'lucide-react'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { diasEntre, fechaLocal, sumarDias } from '../../services/localDate'
+import { borrarEdicion, leerEdicion } from '../../services/borradorRutina'
 import { rutinaEmpezada, rutinaQueSigue, sesionDeHoy } from '../home/inicio'
 import { TarjetaRutina } from './TarjetaRutina'
 
@@ -138,6 +139,7 @@ export const MyRoutine = () => {
       });
       if (response.ok) {
         setRoutines(prev => prev.filter(r => r.id !== routineId))
+        borrarEdicion(user.id, routineId)
         setMenu(null)
         console.log("Routine deleted successfully")
       } else {
@@ -213,6 +215,7 @@ export const MyRoutine = () => {
               rutina={routine}
               marca={marcada?.id === routine.id ? marcada.marca : null}
               hace={ultimaVez && (ultimaVez[routine.id] ?? null)}
+              sinGuardar={Boolean(user && leerEdicion(user.id, routine))}
               menuAbierto={menu === routine.id}
               onMenu={() => setMenu(menu === routine.id ? null : routine.id)}
               onAbrir={() => handleSeeRoutine(routine)}

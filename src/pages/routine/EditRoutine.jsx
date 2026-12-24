@@ -6,6 +6,7 @@ import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { valoresPara } from '../../services/armarRutina'
+import { borrarEdicion, edicionDe, guardarEdicion, huella, leerEdicion } from '../../services/borradorRutina'
 import { esquemaPara } from '../../services/planEntrenamiento'
 import { PasoAjustes } from './crear/PasoAjustes'
 
@@ -95,51 +96,40 @@ export const EditRoutine = () => {
     )
 }
 
-// De como la guarda el back a como la usan las tarjetas.
-const aTarjeta = (ex) => ({
-    clave: `r${ex.id}`,
-    id: ex.id,
-    name: ex.name,
-    weight: String(ex.weight ?? ''),
-    series: Math.max(1, parseInt(ex.series) || 1),
-    repetitions: String(ex.repetitions ?? ''),
-    unit: ex.unit || 'kg',
-    // Sin el vinculo al catalogo se pierden las ilustraciones.
-    exerciseId: ex.exerciseId ?? null,
-    slug: ex.exercise?.slug ?? null,
-    equipment: ex.exercise?.equipment ?? null,
-    primaryMuscle: ex.exercise?.primaryMuscle ?? null,
-})
-
 const EditRoutineForm = ({ routine }) => {
     const navigate = useNavigate()
-    const { perfil, authFetch } = useAuth()
+    const { user, perfil, authFetch } = useAuth()
     const { t } = useLang()
 
-    const [inicial] = useState(() => ({
-        nombre: routine.name || '',
-        descanso: Number(routine.duration) || 0,
-        ejercicios: (routine.routineExercise || []).map(aTarjeta),
-    }))
-    const [nombre, setNombre] = useState(inicial.nombre)
-    const [descanso, setDescanso] = useState(inicial.descanso)
-    const [ejercicios, setEjercicios] = useState(inicial.ejercicios)
+    const [inicial] = useState(() => edicionDe(routine))
+    // Lo que quedo sin guardar la vez pasada: se retoma y se avisa.
+    const [retomada] = useState(() => leerEdicion(user.id, routine))
+    const [nombre, setNombre] = useState((retomada ?? inicial).nombre)
+    const [descanso, setDescanso] = useState((retomada ?? inicial).descanso)
+    const [ejercicios, setEjercicios] = useState((retomada ?? inicial).ejercicios)
+    const [avisoRetomada, setAvisoRetomada] = useState(Boolean(retomada))
     // null = cerrado, 'nuevo' = agregar, o la clave del que se cambia.
     const [buscando, setBuscando] = useState(null)
     const [guardando, setGuardando] = useState(false)
     const [error, setError] = useState('')
 
-    const hayCambios = JSON.stringify({ nombre, descanso, ejercicios }) !== JSON.stringify(inicial)
+    const hayCambios = huella({ nombre, descanso, ejercicios }) !== huella(inicial)
     const cambiado = ejercicios.find(x => x.clave === buscando)
     const cerrarBuscador = useCallback(() => setBuscando(null), [])
 
-    // Recargar o cerrar la pestaña con cambios: el navegador pregunta.
+    // Cada cambio queda guardado en el dispositivo, salgas como salgas.
     useEffect(() => {
-        if (!hayCambios) return
-        const avisar = (e) => e.preventDefault()
-        window.addEventListener('beforeunload', avisar)
-        return () => window.removeEventListener('beforeunload', avisar)
-    }, [hayCambios])
+        if (hayCambios) guardarEdicion(user.id, routine.id, inicial, { nombre, descanso, ejercicios })
+        else borrarEdicion(user.id, routine.id)
+    }, [hayCambios, user.id, routine.id, inicial, nombre, descanso, ejercicios])
+
+    const descartar = () => {
+        if (!window.confirm(t('editar.confirmDiscard'))) return
+        setNombre(inicial.nombre)
+        setDescanso(inicial.descanso)
+        setEjercicios(inicial.ejercicios)
+        setAvisoRetomada(false)
+    }
 
     const mover = (i, d) => setEjercicios(lista => {
         const nueva = [...lista]
@@ -162,11 +152,6 @@ const EditRoutineForm = ({ routine }) => {
             }]))
     }
 
-    const volver = () => {
-        if (hayCambios && !window.confirm(t('editar.confirmLeave'))) return
-        navigate('/myRoutine')
-    }
-
     const guardar = async () => {
         setGuardando(true)
         setError('')
@@ -182,6 +167,7 @@ const EditRoutineForm = ({ routine }) => {
                 }),
             })
             if (!res.ok) throw new Error(`HTTP ${res.status}`)
+            borrarEdicion(user.id, routine.id)
             // replace: con "atras" volveria a esta pantalla con los datos viejos.
             navigate('/myRoutine', { replace: true })
         } catch (e) {
@@ -195,13 +181,22 @@ const EditRoutineForm = ({ routine }) => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8">
             <h1 className="font-display text-3xl leading-tight mb-6">{t('editar.title')}</h1>
 
+            {avisoRetomada && hayCambios && (
+                <div role="status" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 -mt-2 mb-6 px-4 py-3 rounded-2xl bg-accent-soft border border-accent">
+                    <p className="flex-1 basis-56 text-sm">{t('editar.restored')}</p>
+                    <button type="button" onClick={descartar} disabled={guardando} className="py-1.5 text-sm font-semibold text-accent hover:underline underline-offset-4">
+                        {t('editar.discard')}
+                    </button>
+                </div>
+            )}
+
             <div className="mb-7">
                 <label htmlFor="nombre-rutina" className="block text-sm font-semibold mb-2">{t('form.routineName')}</label>
                 <input id="nombre-rutina" type="text" value={nombre} onChange={(e) => setNombre(e.target.value)}
                     maxLength={80} autoComplete="off" className="campo campo-lg w-full" placeholder={t('crear.namePlaceholder')} />
             </div>
 
-            <PasoAjustes elegidos={ejercicios} onMover={mover} minimo={1}
+            <PasoAjustes key={avisoRetomada} elegidos={ejercicios} onMover={mover} minimo={1}
                 onQuitar={(id) => setEjercicios(lista => lista.filter(x => x.clave !== id))}
                 onCambiar={(id, c) => setEjercicios(lista => lista.map(x => (x.clave === id ? { ...x, ...c } : x)))}
                 onReemplazar={setBuscando}
@@ -219,7 +214,7 @@ const EditRoutineForm = ({ routine }) => {
                     </p>
                 )}
                 <div className="flex items-center gap-3">
-                    <button type="button" onClick={volver} disabled={guardando} aria-label={t('train.back')} className="btn btn-secondary btn-lg">
+                    <button type="button" onClick={() => navigate('/myRoutine')} disabled={guardando} aria-label={t('train.back')} className="btn btn-secondary btn-lg">
                         <ArrowLeft size={18} /> <span className="hidden sm:inline">{t('onb.back')}</span>
                     </button>
                     <button type="button" onClick={guardar} className="btn btn-primary btn-lg flex-1"

@@ -1,5 +1,5 @@
 import React from 'react'
-import { Copy, Dumbbell, Edit, History, MoreVertical, Timer, Trash, X } from 'lucide-react'
+import { Copy, Dumbbell, Edit, History, Pencil, MoreVertical, Timer, Trash, X } from 'lucide-react'
 import { CuerpoMini } from '../../component/BodyMap'
 import { REGIONES } from '../../component/bodyRegions'
 import { useLang } from '../../context/language'
@@ -12,9 +12,10 @@ const OPCION = 'flex items-center gap-2.5 w-full px-3 py-2.5 text-sm transition 
   Una rutina en la lista: el cuerpo con lo que trabaja, cuando la hiciste y,
   si corresponde, la marca de la que toca.
     marca:      'hoy' | 'proxima' | 'empezada' | null
+    sinGuardar: la dejaste a medio editar
     hace:       dias desde la ultima vez; null = no hay reciente; undefined = cargando
 */
-export const TarjetaRutina = ({ rutina, marca, hace, menuAbierto, onMenu, onAbrir, onEditar, onDuplicar, onEliminar, copiando, borrando }) => {
+export const TarjetaRutina = ({ rutina, marca, hace, sinGuardar, menuAbierto, onMenu, onAbrir, onEditar, onDuplicar, onEliminar, copiando, borrando }) => {
     const { t } = useLang()
     const ejercicios = rutina.routineExercise || []
     const zonas = zonasDeRutina(ejercicios)
@@ -56,6 +57,11 @@ export const TarjetaRutina = ({ rutina, marca, hace, menuAbierto, onMenu, onAbri
                                 <Timer size={15} /> {rutina.duration}s {t('routine.rest')}
                             </span>
                         ) : null}
+                        {sinGuardar && (
+                            <span className="flex items-center gap-1.5 w-full font-medium text-accent">
+                                <Pencil size={15} /> {t('editar.pending')}
+                            </span>
+                        )}
                         {/* El lugar queda reservado mientras carga: la tarjeta no salta */}
                         <span className={`flex items-center gap-1.5 w-full ${ultima ? '' : 'invisible'}`}>
                             <History size={15} className="shrink-0" /> {ultima || '·'}
