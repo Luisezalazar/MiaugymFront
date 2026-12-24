@@ -122,6 +122,11 @@ export const Progress = () => {
         return mapa
     }, [sessions])
 
+    // Dias que pasaste a otro o dejaste libres: se marcan en el calendario.
+    const cambiados = useMemo(
+        () => new Map((stats?.cambios || []).filter(c => c.date <= hoy && c.date >= semanas[0][0]).map(c => [c.date, c])),
+        [stats, hoy, semanas])
+
     /* Abre el grafico de un ejercicio, pidiendo su historial una sola vez. */
     const verProgresion = async (nombre) => {
         if (abierto === nombre) { setAbierto(null); return }
@@ -284,8 +289,9 @@ export const Progress = () => {
                                 {semana.map((dia) => {
                                     const series = porDia[dia] || 0
                                     const futuro = dia > hoy
+                                    const cambio = cambiados.get(dia)
                                     const clases = `h-3.5 w-3.5 rounded-sm transition
-                                        ${futuro ? 'opacity-0' : intensidad(series)}
+                                        ${futuro ? 'opacity-0' : cambio ? 'border border-dashed border-ink-muted' : intensidad(series)}
                                         ${dia === diaElegido ? 'ring-2 ring-ink' : dia === hoy ? 'ring-1 ring-ink-faint' : ''}`
                                     // Solo los dias entrenados se pueden tocar: abren ese dia en el historial.
                                     if (dia in porDia) {
@@ -304,7 +310,7 @@ export const Progress = () => {
                                     return (
                                         <div
                                             key={dia}
-                                            title={dia}
+                                            title={!cambio ? dia : `${dia} · ${cambio.movedTo ? t('day.movedTo', { a: fechaLarga(cambio.movedTo) }) : t('day.free')}`}
                                             className={clases}
                                         />
                                     )
@@ -321,6 +327,11 @@ export const Progress = () => {
                         <span className="h-3 w-3 rounded-sm bg-accent/60" />
                         <span className="h-3 w-3 rounded-sm bg-accent" />
                         <span>{t('track.more')}</span>
+                        {cambiados.size > 0 && (
+                            <span className="flex items-center gap-1.5 ml-3">
+                                <span className="h-3 w-3 rounded-sm border border-dashed border-ink-muted" /> {t('day.legend')}
+                            </span>
+                        )}
                     </div>
                     <p className="mt-2 text-xs text-ink-faint">{t('track.calendarHint')}</p>
                 </div>

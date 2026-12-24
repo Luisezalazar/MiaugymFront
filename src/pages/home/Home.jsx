@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, ChevronRight, Flame, Play, RotateCcw } from 'lucide-react'
+import { ArrowRight, CalendarClock, Check, ChevronRight, Flame, Minus, Play, RotateCcw } from 'lucide-react'
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
-import { diaDeSemana, fechaLocal, sumarDias } from '../../services/localDate'
+import { fechaLocal, sumarDias } from '../../services/localDate'
 import { conComa, pesoNumero } from '../../services/peso'
-import { avancePeso, mayuscula, partirNombre, proximoEntreno, rutinaEmpezada, rutinaQueSigue, semanaDe, sesionDeHoy } from './inicio'
+import { avancePeso, mayuscula, partirNombre, rutinaEmpezada, rutinaQueSigue, semanaDe, sesionDeHoy } from './inicio'
+import { diaFaltado, esDescanso, proximoEntreno } from './diasEntreno'
+import { CambiarDia } from './CambiarDia'
 
 const NUTRICION = [
     { href: '/calculator', key: 'home.calories', img: '/home-calorias.webp' },
@@ -88,7 +90,7 @@ const Hoy = ({ datos, hoy, diasFijos }) => {
     // "Mañana: Tiron" o "El jueves: Tiron", segun el plan.
     const proxima = () => {
         if (!sigue) return ''
-        const dia = proximoEntreno(hoy, diasFijos)
+        const dia = proximoEntreno(hoy, diasFijos, stats?.cambios)
         if (!dia) return t('home.nextUp', { r: partirNombre(sigue.name)[0] })
         if (dia === sumarDias(hoy, 1)) return t('home.tomorrow', { r: partirNombre(sigue.name)[0] })
         const nombre = comoFecha(dia).toLocaleDateString(lang === 'es' ? 'es-AR' : 'en-US', { weekday: 'long' })
@@ -151,15 +153,25 @@ const Hoy = ({ datos, hoy, diasFijos }) => {
 
 /* ---------- Semana ---------- */
 
-const Semana = ({ datos, hoy, diasFijos, diasPorSemana }) => {
+const Semana = ({ datos, hoy, diasFijos, diasPorSemana, onCambio }) => {
     const { t, lang } = useLang()
     const { sesiones, stats } = datos
     const region = lang === 'es' ? 'es-AR' : 'en-US'
     const semana = semanaDe(hoy)
-    const entrenados = new Set(sesiones.map(s => s.localDate))
+    const entrenados = useMemo(() => new Set(sesiones.map(s => s.localDate)), [sesiones])
+    const cambios = stats?.cambios || []
     const hechos = semana.filter(d => entrenados.has(d)).length
     const racha = stats?.rachaActual || 0
-    const esDescanso = (dia) => diasFijos.length > 0 && !diasFijos.includes(diaDeSemana(dia))
+    // Panel para cambiar un dia: null cerrado; si no, { dia } (null = elegirlo ahi).
+    const [panel, setPanel] = useState(null)
+    const cerrarPanel = useCallback(() => setPanel(null), [])
+
+    const deEstaSemana = cambios.filter(c => semana.includes(c.date) || semana.includes(c.movedTo))
+    const faltado = diaFaltado({ hoy, fijos: diasFijos, cambios, entrenados })
+    const nombreDia = (dia) => comoFecha(dia).toLocaleDateString(region, { weekday: 'long' })
+    const diaYNumero = (dia) => comoFecha(dia).toLocaleDateString(region, {
+        weekday: 'long', day: 'numeric', ...(lang !== 'es' && { month: 'short' }),
+    })
 
     const nota = () => {
         if (stats?.hoyDescanso && racha > 0) return t('home.restKeepsStreak')
@@ -168,7 +180,8 @@ const Semana = ({ datos, hoy, diasFijos, diasPorSemana }) => {
     }
 
     return (
-        <Link to="/progress" className={`${TARJETA} block p-4 sm:p-5 transition hover:border-line-strong`}>
+        <section className={TARJETA}>
+        <Link to="/progress" className="block p-4 sm:p-5 rounded-2xl">
             <div className="flex items-center justify-between gap-3">
                 <h2 className="font-display text-lg">{t('home.thisWeek')}</h2>
                 {racha > 0 && (
@@ -183,7 +196,12 @@ const Semana = ({ datos, hoy, diasFijos, diasPorSemana }) => {
                     const hecho = entrenados.has(dia)
                     const esHoy = dia === hoy
                     const fecha = comoFecha(dia)
-                    const estado = hecho ? t('home.dayDone') : esDescanso(dia) ? t('home.dayRest') : ''
+                    const cambio = !hecho && cambios.find(c => c.date === dia)
+                    const recibido = !hecho && cambios.some(c => c.movedTo === dia)
+                    const descanso = esDescanso(dia, diasFijos, cambios)
+                    const estado = hecho ? t('home.dayDone')
+                        : cambio ? (cambio.movedTo ? t('day.movedTo', { a: diaYNumero(cambio.movedTo) }) : t('day.free'))
+                            : recibido ? t('day.makeup') : descanso ? t('home.dayRest') : ''
                     return (
                         <li key={dia} className="text-center" aria-current={esHoy ? 'date' : undefined}>
                             <span className="sr-only">
@@ -193,9 +211,11 @@ const Semana = ({ datos, hoy, diasFijos, diasPorSemana }) => {
                                 {fecha.toLocaleDateString(region, { weekday: 'narrow' })}
                             </span>
                             <span aria-hidden="true" className={`mx-auto mt-1 w-9 h-9 rounded-full grid place-items-center text-sm font-semibold
-                                ${hecho ? 'bg-accent text-on-accent' : esDescanso(dia) ? 'bg-sunken text-ink-muted' : 'border border-line-strong text-ink'}
+                                ${hecho ? 'bg-accent text-on-accent' : descanso ? 'bg-sunken text-ink-muted' : `border text-ink ${recibido ? 'border-dashed border-ink-muted' : 'border-line-strong'}`}
                                 ${esHoy ? 'ring-2 ring-accent ring-offset-2 ring-offset-raised' : ''}`}>
-                                {hecho ? <Check size={17} strokeWidth={3} /> : fecha.getDate()}
+                                {hecho ? <Check size={17} strokeWidth={3} />
+                                    : cambio ? (cambio.movedTo ? <ArrowRight size={16} /> : <Minus size={16} />)
+                                        : fecha.getDate()}
                             </span>
                         </li>
                     )
@@ -203,6 +223,31 @@ const Semana = ({ datos, hoy, diasFijos, diasPorSemana }) => {
             </ol>
             <p className="text-sm text-ink-muted">{nota()}</p>
         </Link>
+
+        <div className="border-t border-line p-1.5 text-sm">
+            {deEstaSemana.map(c => (
+                <button key={c.date} type="button" onClick={() => setPanel({ dia: c.date })}
+                    className="w-full flex items-center justify-between gap-3 px-2.5 sm:px-3.5 py-2.5 rounded-xl text-left text-ink hover:bg-sunken transition">
+                    <span className="min-w-0">
+                        {mayuscula(diaYNumero(c.date))}
+                        {c.movedTo ? <> <span aria-hidden="true">→</span><span className="sr-only">{t('day.goesTo')}</span> {diaYNumero(c.movedTo)}</> : `: ${t('day.free')}`}
+                    </span>
+                    <span className="shrink-0 font-semibold text-ink-muted">{t('day.edit')}</span>
+                </button>
+            ))}
+            <button type="button" onClick={() => setPanel({ dia: faltado })}
+                className="w-full flex items-center gap-2 px-2.5 sm:px-3.5 py-2.5 rounded-xl text-left font-semibold text-ink-muted hover:text-ink hover:bg-sunken transition">
+                <CalendarClock size={17} className="shrink-0" />
+                {faltado ? t('day.missed', { d: nombreDia(faltado) }) : t('day.open')}
+            </button>
+        </div>
+
+        {panel && (
+            <CambiarDia diaInicial={panel.dia} hoy={hoy} fijos={diasFijos} cambios={cambios} entrenados={entrenados}
+                onCerrar={cerrarPanel}
+                onGuardado={async () => { await onCambio(); setPanel(null) }} />
+        )}
+        </section>
     )
 }
 
@@ -332,7 +377,7 @@ export const Home = () => {
                         <Hoy datos={datos} hoy={hoy} diasFijos={diasFijos} />
                     </div>
                     <div className="lg:col-span-2 min-w-0 flex flex-col gap-3 lg:gap-5">
-                        <Semana datos={datos} hoy={hoy} diasFijos={diasFijos} diasPorSemana={perfil?.trainingDays} />
+                        <Semana datos={datos} hoy={hoy} diasFijos={diasFijos} diasPorSemana={perfil?.trainingDays} onCambio={cargar} />
                         <Peso datos={datos} />
                     </div>
                 </div>

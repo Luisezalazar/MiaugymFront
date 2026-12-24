@@ -47,16 +47,6 @@ export const rutinaEmpezada = (rutinas) => rutinas
 export const sesionDeHoy = (sesiones, hoy) =>
     sesiones.filter(s => s.localDate === hoy).sort(masNuevaPrimero)[0] ?? null
 
-/** Proximo dia de entreno despues de hoy ("YYYY-MM-DD"). Sin dias fijos, null. */
-export const proximoEntreno = (hoy, diasFijos) => {
-    if (!diasFijos?.length) return null
-    for (let i = 1; i <= 7; i++) {
-        const dia = sumarDias(hoy, i)
-        if (diasFijos.includes(diaDeSemana(dia))) return dia
-    }
-    return null
-}
-
 /*
   Avance hacia la meta de peso, desde el primer registro. Sirve para subir y
   para bajar: si te alejas de la meta queda en 0, nunca negativo.
