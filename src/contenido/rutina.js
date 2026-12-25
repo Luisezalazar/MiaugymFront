@@ -89,7 +89,7 @@ export const RUTINA = {
                 id: 'dias', etapa: 'armar', titulo: 'Cuántos días ir', bajada: 'Y cómo repartir los músculos',
                 bloques: [
                     { p: 'Elegí los días que podés cumplir <b>una semana mala</b>, no una perfecta. Tres días sostenidos durante un año le ganan a seis durante un mes.' },
-                    { p: 'La regla que ordena todo: entrenar cada músculo <b>al menos dos veces por semana</b>. Repartir el trabajo te deja hacerlo con más fuerza. Y si una semana solo podés ir un día, ese día también suma.' },
+                    { p: 'Para ganar músculo, lo que más cuenta es <b>cuántas series hacés en toda la semana</b>. Repartirlas en dos días o más por músculo te deja hacerlas con más ganas, y para la fuerza además suma por sí solo. Y si una semana solo podés ir un día, ese día también vale.' },
                     { tabla: { head: ['Días', 'División', 'Cómo queda'], rows: [
                         ['1 a 3', 'Cuerpo completo', 'Todo el cuerpo cada vez, con un día de descanso en el medio: lunes, miércoles y viernes.'],
                         ['4', 'Torso / Pierna', 'Torso, pierna, descanso, torso, pierna.'],
@@ -129,17 +129,18 @@ export const RUTINA = {
                     { pasos: [
                         ['Uno grande de piernas', 'Sentadilla, prensa o peso muerto rumano. Va primero porque es el que más cansa.'],
                         ['Uno de empujar', 'Press de pecho o de hombros.'],
-                        ['Uno de tirar', 'Jalón o remo. Por cada ejercicio de empujar, poné uno de tirar: cuida los hombros.'],
+                        ['Uno de tirar', 'Jalón o remo. Por cada ejercicio de empujar, poné uno de tirar: así la espalda no queda atrás.'],
                         ['Otro grande, distinto al primero', 'Si empezaste con sentadilla, ahora cadera. O al revés.'],
                         ['Uno o dos chicos', 'Bíceps, tríceps, hombros laterales o gemelos: lo que quieras mejorar.'],
                         ['Zona media', 'Plancha o bicho muerto, para cerrar.'],
                     ] },
+                    { p: 'El orden importa sobre todo para la <b>fuerza</b>: mejora más lo que hacés primero. Si tu prioridad es otro músculo, empezá por ese. Para que el músculo crezca, el orden casi no cambia nada.' },
                     { h: 'Un ejemplo de cuerpo completo' },
                     { tabla: { head: ['Ejercicio', 'Series × repeticiones'], rows: [
                         ['Prensa de piernas', '3 × 8-12'], ['Press de pecho en máquina', '3 × 8-12'], ['Jalón al pecho', '3 × 8-12'],
                         ['Peso muerto rumano con mancuernas', '3 × 8-12'], ['Elevación lateral', '2 × 12-15'], ['Plancha', '2 × 30 segundos'],
                     ] } },
-                    { dato: '¿Tenés poco tiempo? Hacé solo los cuatro primeros. Son el 80 % del trabajo.' },
+                    { dato: '¿Tenés poco tiempo? Hacé solo los cuatro primeros: trabajan casi todo el cuerpo.' },
                     { ir: ['/createRoutine', 'Armar mi rutina'] },
                 ],
             },
@@ -149,7 +150,7 @@ export const RUTINA = {
                     { p: 'Una <b>repetición</b> es hacer el movimiento una vez. Una <b>serie</b> es un grupo de repeticiones sin parar. "3 × 10" son tres series de diez.' },
                     { tabla: { head: ['Objetivo', 'Ejercicios grandes', 'Ejercicios chicos', 'Descanso'], rows: [
                         ['Ganar músculo', '3-4 × 6-10', '3 × 10-12', '1:30 a 2 min'],
-                        ['Fuerza', '4-5 × 4-6', '3 × 8-10', '2 a 3 min'],
+                        ['Fuerza', '4-5 × 4-6 (empezando, 3 × 6-8)', '3 × 8-10', '2 a 3 min'],
                         ['Bajar grasa', '3 × 8-12', '3 × 12-15', '1:30 min'],
                         ['Salud', '2-3 × 8-12', '2 × 12-15', '1 a 1:30 min'],
                     ] } },
@@ -165,6 +166,7 @@ export const RUTINA = {
                         '<b>Avanzado:</b> 15 a 20, si te recuperás bien. Pasando de ahí, casi no suma.',
                     ] },
                     { p: 'Para contarlas: el press de pecho es una serie de pecho y <b>media</b> de tríceps, porque ahí solo ayuda. Lo mismo el remo con el bíceps.' },
+                    { p: 'No las amontones: pasando unas <b>11 series del mismo músculo en un día</b>, sumar más casi no se nota. Mejor dejalas para otro día.' },
                     { pregunta: {
                         q: 'Tu rutina dice 8-12 y te salieron 16. ¿Qué hacés?', opciones: ['Sigo con ese peso', 'Subo el peso'], ok: 1,
                         por: 'Quedó liviano. Buscá uno con el que llegues a entre 8 y 12 con esfuerzo.',
@@ -216,6 +218,43 @@ export const RUTINA = {
                     { dato: 'La costumbre tarda más que un mes. En un estudio con gente nueva en el gimnasio se afirmó después de 6 semanas yendo 4 veces. Si vas menos, dale más tiempo, y elegí siempre los mismos días y horario.' },
                     { cuidado: 'No te compares con el de al lado. Al principio casi toda la mejora es tu cuerpo aprendiendo el movimiento; los cambios en el espejo suelen empezar a notarse entre el segundo y el tercer mes.' },
                     { ir: ['/guide#plantillas', 'Ver rutinas listas'] },
+                ],
+            },
+            {
+                id: 'resultados', etapa: 'avanzar', titulo: 'Qué cambio esperar', bajada: 'Cuánto, en cuánto tiempo y cómo medirlo',
+                bloques: [
+                    { p: 'Saber qué es normal te evita abandonar algo que estaba funcionando. El cuerpo cambia, pero más lento que en las redes.' },
+                    { tabla: { head: ['Cuándo', 'Qué suele pasar'], rows: [
+                        ['Primer mes', 'Levantás más casi cada semana. En el espejo, poco'],
+                        ['Meses 2 y 3', 'La ropa y las fotos empiezan a mostrar la diferencia'],
+                        ['De 6 a 12 meses', 'Lo nota también el resto'],
+                    ] } },
+                    { p: 'Son tiempos orientativos: dependen de la edad, la genética, cómo comés y cuánto vas.' },
+                    { h: 'Lo que se midió en estudios' },
+                    { lista: [
+                        '<b>Músculo:</b> sumando 111 estudios, los hombres que entrenaron fuerza ganaron en promedio 1,5 kg.',
+                        '<b>Mujeres:</b> también ganan músculo y mucha fuerza con el mismo tipo de entrenamiento.',
+                        '<b>Grasa, sin tocar la comida:</b> las pesas solas bajaron cerca de medio kilo. Para bajar más, lo que decide es el déficit.',
+                    ] },
+                    { h: 'Un buen ritmo por mes' },
+                    { tabla: { head: ['Si buscás', 'Tu peso', 'Con 80 kg'], rows: [
+                        ['Bajar grasa', 'Baja 2 a 4 %', '1,6 a 3,2 kg menos'],
+                        ['Ganar músculo', 'Sube 1 a 2 %', '0,8 a 1,6 kg más, no todo músculo'],
+                        ['Recomponer', 'Casi igual', 'Mirá la cintura y la fuerza'],
+                    ] } },
+                    { h: 'Cómo saber si vas bien' },
+                    { pasos: [
+                        ['Fuerza', 'Compará el mismo ejercicio con el mes pasado, no con ayer.'],
+                        ['Fotos', 'Una por mes, con la misma luz y a la misma hora.'],
+                        ['Cintura', 'Cada dos semanas, siempre en el mismo lugar.'],
+                        ['Peso', 'El promedio de la semana, nunca un día suelto.'],
+                    ] },
+                    { cuidado: 'Desconfiá de quien promete un cambio grande en 30 días. Suele ser agua, luces, músculo perdido o algo que no te cuentan.' },
+                    { pregunta: {
+                        q: 'Llevás 5 semanas, levantás más y en el espejo te ves igual. ¿Qué hacés?', opciones: ['Cambio de rutina', 'Sigo: es lo normal'], ok: 1,
+                        por: 'La fuerza llega antes que el cambio visible. Es la señal de que funciona.',
+                    } },
+                    { ir: ['/progress', 'Ver mi progreso'] },
                 ],
             },
             {
@@ -455,7 +494,7 @@ export const RUTINA = {
                 id: 'dias', etapa: 'armar', titulo: 'How many days', bajada: 'And how to split your muscles',
                 bloques: [
                     { p: 'Pick the days you can keep in <b>a bad week</b>, not a perfect one. Three steady days for a year beat six for a month.' },
-                    { p: 'The rule behind everything: train each muscle <b>at least twice a week</b>. Spreading the work lets you do it with more strength. And if one week you can only go once, that day still counts.' },
+                    { p: 'For muscle, what counts most is <b>how many sets you do across the week</b>. Spreading them over two or more days per muscle lets you do them fresher, and for strength it helps on its own. And if one week you can only go once, that day counts too.' },
                     { tabla: { head: ['Days', 'Split', 'What it looks like'], rows: [
                         ['1 to 3', 'Full body', 'Everything each time, with a rest day in between: Monday, Wednesday and Friday.'],
                         ['4', 'Upper / Lower', 'Upper, lower, rest, upper, lower.'],
@@ -495,17 +534,18 @@ export const RUTINA = {
                     { pasos: [
                         ['One big leg exercise', 'Squat, leg press or Romanian deadlift. It goes first because it is the most tiring.'],
                         ['One push', 'Chest or shoulder press.'],
-                        ['One pull', 'Pulldown or row. For every push, add a pull: it looks after your shoulders.'],
+                        ['One pull', 'Pulldown or row. For every push, add a pull: that way your back does not fall behind.'],
                         ['Another big one, different from the first', 'If you started with a squat, now do hips. Or the other way round.'],
                         ['One or two small ones', 'Biceps, triceps, side shoulders or calves: whatever you want to improve.'],
                         ['Core', 'Plank or dead bug to finish.'],
                     ] },
+                    { p: 'Order matters mostly for <b>strength</b>: what you do first improves the most. If another muscle is your priority, start with it. For muscle growth, order makes almost no difference.' },
                     { h: 'A full body example' },
                     { tabla: { head: ['Exercise', 'Sets × reps'], rows: [
                         ['Leg Press', '3 × 8-12'], ['Machine Chest Press', '3 × 8-12'], ['Lat Pulldown', '3 × 8-12'],
                         ['Dumbbell Romanian Deadlift', '3 × 8-12'], ['Lateral Raise', '2 × 12-15'], ['Plank', '2 × 30 seconds'],
                     ] } },
-                    { dato: 'Short on time? Do only the first four. They are 80% of the work.' },
+                    { dato: 'Short on time? Do only the first four: they train almost your whole body.' },
                     { ir: ['/createRoutine', 'Build my routine'] },
                 ],
             },
@@ -515,7 +555,7 @@ export const RUTINA = {
                     { p: 'A <b>rep</b> is doing the movement once. A <b>set</b> is a group of reps without stopping. "3 × 10" means three sets of ten.' },
                     { tabla: { head: ['Goal', 'Big exercises', 'Small exercises', 'Rest'], rows: [
                         ['Build muscle', '3-4 × 6-10', '3 × 10-12', '1:30 to 2 min'],
-                        ['Strength', '4-5 × 4-6', '3 × 8-10', '2 to 3 min'],
+                        ['Strength', '4-5 × 4-6 (beginners, 3 × 6-8)', '3 × 8-10', '2 to 3 min'],
                         ['Lose fat', '3 × 8-12', '3 × 12-15', '1:30 min'],
                         ['Health', '2-3 × 8-12', '2 × 12-15', '1 to 1:30 min'],
                     ] } },
@@ -531,6 +571,7 @@ export const RUTINA = {
                         '<b>Advanced:</b> 15 to 20, if you recover well. Beyond that you gain almost nothing.',
                     ] },
                     { p: 'How to count them: a chest press is one set for chest and <b>half</b> a set for triceps, which only help. The same goes for rows and biceps.' },
+                    { p: 'Do not pile them up: beyond about <b>11 sets for the same muscle in one day</b>, adding more barely shows. Save them for another day.' },
                     { pregunta: {
                         q: 'Your routine says 8-12 and you did 16. What now?', opciones: ['Keep that weight', 'Add weight'], ok: 1,
                         por: 'It is too light. Find one that takes effort to do 8 to 12 times.',
@@ -582,6 +623,43 @@ export const RUTINA = {
                     { dato: 'The habit takes longer than a month. In a study of new gym members it settled after 6 weeks of going 4 times a week. If you go less, give it more time, and stick to the same days and hours.' },
                     { cuidado: 'Do not compare yourself with others. At first most of the gain is your body learning the movement; changes in the mirror usually start to show between the second and third month.' },
                     { ir: ['/guide#plantillas', 'See ready-made routines'] },
+                ],
+            },
+            {
+                id: 'resultados', etapa: 'avanzar', titulo: 'What change to expect', bajada: 'How much, how fast and how to measure it',
+                bloques: [
+                    { p: 'Knowing what is normal keeps you from quitting something that was working. Your body does change, but slower than on social media.' },
+                    { tabla: { head: ['When', 'What usually happens'], rows: [
+                        ['First month', 'You lift more almost every week. In the mirror, not much'],
+                        ['Months 2 and 3', 'Clothes and photos start to show the difference'],
+                        ['6 to 12 months', 'Other people notice too'],
+                    ] } },
+                    { p: 'These times are a guide: they depend on age, genetics, how you eat and how often you go.' },
+                    { h: 'What studies measured' },
+                    { lista: [
+                        '<b>Muscle:</b> across 111 studies, men who did strength training gained 1.5 kg on average.',
+                        '<b>Women:</b> they also build muscle and a lot of strength with the same kind of training.',
+                        '<b>Fat, without changing food:</b> weights alone took off about half a kilo. To lose more, the deficit decides.',
+                    ] },
+                    { h: 'A good monthly pace' },
+                    { tabla: { head: ['If you want to', 'Your weight', 'At 80 kg'], rows: [
+                        ['Lose fat', 'Drops 2 to 4%', '1.6 to 3.2 kg less'],
+                        ['Build muscle', 'Rises 1 to 2%', '0.8 to 1.6 kg more, not all muscle'],
+                        ['Recompose', 'Almost the same', 'Look at your waist and strength'],
+                    ] } },
+                    { h: 'How to know if it is working' },
+                    { pasos: [
+                        ['Strength', 'Compare the same exercise with last month, not yesterday.'],
+                        ['Photos', 'One a month, same light and same time of day.'],
+                        ['Waist', 'Every two weeks, always at the same spot.'],
+                        ['Weight', 'The weekly average, never a single day.'],
+                    ] },
+                    { cuidado: 'Be wary of anyone promising a big change in 30 days. It is usually water, lighting, lost muscle or something they are not telling you.' },
+                    { pregunta: {
+                        q: 'You are 5 weeks in, lifting more, and look the same in the mirror. What do you do?', opciones: ['Change routine', 'Keep going: it is normal'], ok: 1,
+                        por: 'Strength comes before visible change. It is the sign that it works.',
+                    } },
+                    { ir: ['/progress', 'See my progress'] },
                 ],
             },
             {

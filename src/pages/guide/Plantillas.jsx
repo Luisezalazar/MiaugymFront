@@ -35,7 +35,7 @@ export const Plantillas = () => {
     const [error, setError] = useState(false)
 
     const plan = armarPlan({ dias, objetivo, nivel, lang })
-    const esquema = esquemaPara(objetivo, nivel)
+    const esquema = esquemaPara(objetivo, nivel, dias)
     const division = DIVISIONES[dias]
 
     const crear = async () => {

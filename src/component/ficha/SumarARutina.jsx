@@ -45,7 +45,7 @@ export const SumarARutina = ({ name, ejercicio }) => {
             const actual = await pedir(`/routine/getRoutine/${rutina.id}`)
             const nuevo = {
                 name, exerciseId: ejercicio?.id ?? null, weight: '', unit: 'kg',
-                ...valoresPara(ejercicio || {}, esquemaPara(perfil?.fitnessGoal, perfil?.experience)),
+                ...valoresPara(ejercicio || {}, esquemaPara(perfil?.fitnessGoal, perfil?.experience, perfil?.trainingDays)),
             }
             const guardada = await pedir(`/routine/updateRoutine/${rutina.id}`, {
                 method: 'PUT',

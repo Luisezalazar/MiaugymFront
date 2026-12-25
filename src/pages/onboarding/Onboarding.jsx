@@ -105,7 +105,7 @@ export const Onboarding = () => {
     const plan = useMemo(
         () => (dias ? armarPlan({ dias, objetivo, nivel, lang }) : []),
         [dias, objetivo, nivel, lang])
-    const esquema = esquemaPara(objetivo, nivel)
+    const esquema = esquemaPara(objetivo, nivel, dias)
 
     const puedeSeguir = () => {
         const id = PASOS[paso]

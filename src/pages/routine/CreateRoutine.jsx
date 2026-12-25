@@ -39,7 +39,7 @@ export const CreateRoutine = () => {
     const [error, setError] = useState('')
 
     const { zonas, elegidos } = rutina
-    const esquema = esquemaPara(perfil?.fitnessGoal, perfil?.experience)
+    const esquema = esquemaPara(perfil?.fitnessGoal, perfil?.experience, perfil?.trainingDays)
     const descanso = rutina.descanso ?? esquema.descanso
     const cambiar = useCallback((cambio) => setRutina(r => ({ ...r, ...(typeof cambio === 'function' ? cambio(r) : cambio) })), [])
 

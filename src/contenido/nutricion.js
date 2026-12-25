@@ -22,7 +22,7 @@ export const NUTRICION = {
                         ['Llená medio plato de verduras', 'Ocupan mucho lugar y tienen pocas calorías: comés un plato grande con menos energía.'],
                         ['Recortá donde no lo notás', 'Gaseosas, jugos, alcohol, aceite sin medir y picoteo. Suele alcanzar con eso.'],
                         ['Seguí entrenando pesado', 'Entrenar fuerza le avisa al cuerpo que ese músculo lo necesitás. Mantené los pesos y las series: no cambies las pesas por solo cardio.'],
-                        ['Caminá más', 'Sumar pasos gasta energía sin darte tanta hambre ni cansarte para entrenar.'],
+                        ['Caminá más', 'Gasta energía sin cansarte para entrenar. Si hoy caminás poco, apuntá a unos 7.000 pasos por día.'],
                         ['Dormí 7 horas o más', 'En un estudio chico, con la misma dieta, los que durmieron 5 horas y media perdieron menos de la mitad de grasa que los que durmieron 8 y media.'],
                     ] },
                     { dato: 'La app nunca te recorta más de 500 kcal por día. Pasando de ahí, ganar músculo se vuelve muy difícil y aumenta el riesgo de perderlo.' },
@@ -37,7 +37,7 @@ export const NUTRICION = {
                     { lista: [
                         'Mirá el <b>promedio de la semana</b>, no el número de un día: el agua y la sal te mueven uno o dos kilos.',
                         'Si en 2 o 3 semanas no bajaste nada, recortá 100 a 200 kcal o sumá unos 2.000 pasos por día.',
-                        'Si bajás más rápido de lo indicado y perdés fuerza, comé un poco más.',
+                        'Si bajás más rápido de lo indicado, comé un poco más. En un estudio con deportistas, los que bajaron 0,7 % de su peso por semana ganaron algo de músculo; los que fueron más rápido, no.',
                         'Después de 8 a 12 semanas podés hacer 1 o 2 de mantenimiento. No hace que bajes más rápido, pero ayuda con el hambre y a sostenerlo.',
                     ] },
                     { cuidado: 'Frená y consultá si tenés mareos, se te corta la menstruación, estás siempre cansado o de mal humor, no dormís o pensás en comida todo el día. Más déficit no es mejor.' },
@@ -158,6 +158,36 @@ export const NUTRICION = {
 
         lecciones: [
             {
+                id: 'elegir', titulo: 'Qué plan te conviene', bajada: 'Déficit, volumen o algo en el medio',
+                bloques: [
+                    { p: 'Un cambio físico sale de tres cosas juntas: comer según lo que buscás, entrenar fuerza y sostenerlo durante meses. Lo primero es elegir <b>un solo objetivo por vez</b>.' },
+                    { h: 'Medite la cintura' },
+                    { p: 'Pasá la cinta por la mitad entre la última costilla y el hueso de la cadera, soltando el aire y sin meter panza. La referencia de salud es que mida <b>menos de la mitad de tu altura</b>: si medís 170 cm, menos de 85. Dice más que el peso solo, que no distingue músculo de grasa.' },
+                    { h: 'Por dónde empezar' },
+                    { tabla: { head: ['Tu situación', 'Empezá por', 'Hasta cuándo'], rows: [
+                        ['La cintura pasa la mitad de tu altura y querés bajar grasa', 'Déficit', '8 a 12 semanas, y volvés a medir'],
+                        ['Tenés algo de panza y estás empezando a entrenar', 'Recomposición', 'Mientras levantes más y la cintura baje o quede igual'],
+                        ['Sos delgado y querés músculo', 'Volumen', 'Varios meses, o hasta que la cintura se acerque a la mitad de tu altura'],
+                        ['Buscás fuerza o salud, o venís cansado de hacer dieta', 'Mantenimiento', 'El tiempo que quieras'],
+                    ] } },
+                    { p: '¿Y para ganar fuerza? No hace falta comer de más. Cuando se compararon estudios, la gente en déficit ganó fuerza parecido al resto. Lo que se frena es el <b>músculo</b>.' },
+                    { h: 'Lo que va en todos los planes' },
+                    { lista: [
+                        '<b>Fuerza</b> 2 días por semana o más, tratando de mejorar algo cada tanto.',
+                        '<b>Proteína</b> en cada comida.',
+                        '<b>Unos 7.000 pasos por día.</b> Es una meta alcanzable y ya se asocia con mucha mejor salud.',
+                        '<b>Dormir</b> 7 horas o más.',
+                    ] },
+                    { dato: 'La app te propone un plan según lo que respondiste. Si querés ganar músculo pero tu peso ya es alto para tu altura, te sugiere recomposición. Siempre lo podés cambiar.' },
+                    { cuidado: 'Si tenés menos de 18, estás embarazada, tuviste un trastorno alimentario o tomás medicación para la diabetes, la presión o bajar de peso, el plan armalo con un profesional.' },
+                    { pregunta: {
+                        q: 'Medís 170 cm, tenés 95 de cintura y nunca entrenaste. ¿Por dónde empezás?', opciones: ['Volumen, para ganar músculo primero', 'Déficit o recomposición'], ok: 1,
+                        por: '95 es más que 85, la mitad de tu altura. Y como recién empezás, podés ganar músculo sin comer de más.',
+                    } },
+                    { ir: ['/nutrition', 'Elegir mi plan'] },
+                ],
+            },
+            {
                 id: 'calorias', titulo: 'Qué son las calorías', bajada: 'Y por qué deciden si subís o bajás',
                 bloques: [
                     { p: 'Una caloría es una medida de energía, como los litros de nafta. La comida te la da y tu cuerpo la gasta todo el día: para respirar, pensar, caminar y entrenar.' },
@@ -171,12 +201,14 @@ export const NUTRICION = {
                     { lista: [
                         '<b>Estar vivo</b> (metabolismo basal): es la parte más grande, más de la mitad.',
                         '<b>Moverte en el día:</b> caminar, subir escaleras, trabajar. Cambia muchísimo de una persona a otra.',
-                        '<b>Entrenar:</b> suma, pero menos de lo que se cree.',
+                        '<b>Entrenar:</b> suma, pero menos de lo que se cree. El cuerpo ahorra en otras cosas: de cada 100 kcal extra que movés, en promedio quedan unas 72.',
                         '<b>Digerir:</b> una parte chica. La proteína es la que más gasta.',
                     ] },
                     { h: 'De dónde vienen' },
                     { tabla: { head: ['Por cada gramo', 'Calorías'], rows: [['Proteínas', '4 kcal'], ['Hidratos', '4 kcal'], ['Grasas', '9 kcal'], ['Alcohol', '7 kcal']] } },
                     { dato: 'Por eso el aceite pesa tanto: una cucharada tiene unas 120 kcal, más que una manzana mediana.' },
+                    { h: '¿Qué tan exacto es tu número?' },
+                    { p: 'La app usa las ecuaciones oficiales de Estados Unidos y Canadá, hechas midiendo cuánto gasta la gente de verdad. Aun así son promedios: dos personas iguales en los papeles pueden gastar 200 o 300 kcal distintas. Usalo de <b>punto de partida</b>, anotá tu peso 2 o 3 semanas y ajustá de a 100 o 200.' },
                     { h: '¿Hay que contarlas?' },
                     { p: 'No es obligatorio. Contar un par de semanas sirve para aprender cuánto trae cada cosa. Después podés seguir a ojo con el método del plato. Si contar te pone ansioso, salteátelo: mirá tu peso y ajustá porciones.' },
                     { pregunta: {
@@ -415,7 +447,7 @@ export const NUTRICION = {
                         ['Se te escapan calorías', 'Es lo más común. Sin querer, muchos anotan bastante menos de lo que comen, y más todavía si están a dieta. Medí una semana el aceite, las bebidas, el picoteo y el finde.'],
                         ['Estás reteniendo agua', 'Pasa con más sal, un entrenamiento nuevo, dolor muscular o antes de menstruar. La grasa puede estar bajando y no se ve.'],
                         ['Te movés menos', 'A dieta uno se mueve menos sin darse cuenta. Mirá tus pasos.'],
-                        ['Pesás menos, gastás menos', 'Un cuerpo más liviano necesita menos energía. Recalculá tus calorías cada 4 o 5 kilos.'],
+                        ['Pesás menos, gastás menos', 'Un cuerpo más liviano necesita menos energía. La app recalcula sola cuando anotás tu peso.'],
                     ] },
                     { h: '¿Se me rompió el metabolismo?' },
                     { p: 'No. El cuerpo gasta un poco menos mientras estás a dieta, pero cuando el peso se estabiliza la diferencia es de unas pocas decenas de calorías por día: menos que una fruta.' },
@@ -512,7 +544,7 @@ export const NUTRICION = {
                         ['Fill half the plate with vegetables', 'They take up space with few calories: a big plate with less energy.'],
                         ['Cut where you will not notice', 'Soda, juice, alcohol, unmeasured oil and grazing. That is often enough.'],
                         ['Keep lifting heavy', 'Strength training tells your body it needs that muscle. Keep your weights and sets: do not swap lifting for cardio only.'],
-                        ['Walk more', 'Extra steps burn energy without making you as hungry or tired for training.'],
+                        ['Walk more', 'It burns energy without tiring you for training. If you walk little today, aim for about 7,000 steps a day.'],
                         ['Sleep 7 hours or more', 'In a small study with the same diet, people who slept five and a half hours lost less than half the fat of those who slept eight and a half.'],
                     ] },
                     { dato: 'The app never cuts more than 500 kcal a day. Beyond that, building muscle becomes very hard and you risk losing it.' },
@@ -527,7 +559,7 @@ export const NUTRICION = {
                     { lista: [
                         'Look at the <b>weekly average</b>, not one day: water and salt can move you a kilo or two.',
                         'If nothing changes in 2 or 3 weeks, cut 100 to 200 kcal or add about 2,000 steps a day.',
-                        'If you lose faster than suggested and get weaker, eat a little more.',
+                        'If you lose faster than suggested, eat a little more. In a study with athletes, those losing 0.7% of their weight a week gained some muscle; those going faster did not.',
                         'After 8 to 12 weeks you can take 1 or 2 at maintenance. It will not make you lose faster, but it helps with hunger and with sticking to it.',
                     ] },
                     { cuidado: 'Stop and get help if you feel dizzy, lose your period, are always tired or irritable, cannot sleep or think about food all day. A bigger deficit is not a better one.' },
@@ -648,6 +680,36 @@ export const NUTRICION = {
 
         lecciones: [
             {
+                id: 'elegir', titulo: 'Which plan suits you', bajada: 'Deficit, bulk or something in between',
+                bloques: [
+                    { p: 'A physical change comes from three things together: eating for what you want, strength training and keeping it up for months. The first step is to pick <b>one goal at a time</b>.' },
+                    { h: 'Measure your waist' },
+                    { p: 'Place the tape halfway between your lowest rib and your hip bone, breathing out and without sucking in. The health reference is a waist of <b>less than half your height</b>: if you are 170 cm tall, under 85. It says more than weight alone, which cannot tell muscle from fat.' },
+                    { h: 'Where to start' },
+                    { tabla: { head: ['Your situation', 'Start with', 'Until when'], rows: [
+                        ['Your waist is over half your height and you want to lose fat', 'Deficit', '8 to 12 weeks, then measure again'],
+                        ['You carry some belly fat and are new to training', 'Recomposition', 'While you lift more and your waist drops or stays the same'],
+                        ['You are lean and want muscle', 'Bulk', 'Several months, or until your waist gets close to half your height'],
+                        ['You want strength or health, or you are tired of dieting', 'Maintenance', 'As long as you like'],
+                    ] } },
+                    { p: 'And to get stronger? You do not need to eat extra. When studies were compared, people in a deficit gained strength much like everyone else. What slows down is <b>muscle</b>.' },
+                    { h: 'What every plan needs' },
+                    { lista: [
+                        '<b>Strength training</b> 2 or more days a week, trying to improve something over time.',
+                        '<b>Protein</b> in every meal.',
+                        '<b>About 7,000 steps a day.</b> It is a reachable goal and already linked to much better health.',
+                        '<b>Sleep</b> 7 hours or more.',
+                    ] },
+                    { dato: 'The app suggests a plan from your answers. If you want muscle but your weight is already high for your height, it suggests recomposition. You can always change it.' },
+                    { cuidado: 'If you are under 18, pregnant, have had an eating disorder or take medication for diabetes, blood pressure or weight loss, plan this with a professional.' },
+                    { pregunta: {
+                        q: 'You are 170 cm tall, your waist is 95 and you have never trained. Where do you start?', opciones: ['Bulk, to build muscle first', 'Deficit or recomposition'], ok: 1,
+                        por: '95 is more than 85, half your height. And as a beginner you can build muscle without eating extra.',
+                    } },
+                    { ir: ['/nutrition', 'Choose my plan'] },
+                ],
+            },
+            {
                 id: 'calorias', titulo: 'What calories are', bajada: 'And why they decide if you gain or lose',
                 bloques: [
                     { p: 'A calorie is a unit of energy, like litres of fuel. Food gives it to you and your body burns it all day: breathing, thinking, walking and training.' },
@@ -661,12 +723,14 @@ export const NUTRICION = {
                     { lista: [
                         '<b>Staying alive</b> (basal metabolism): the largest part, more than half.',
                         '<b>Moving through the day:</b> walking, stairs, work. It varies hugely between people.',
-                        '<b>Training:</b> it adds up, but less than most people think.',
+                        '<b>Training:</b> it adds up, but less than most people think. Your body saves elsewhere: out of every 100 extra kcal you move, about 72 remain on average.',
                         '<b>Digesting:</b> a small part. Protein costs the most.',
                     ] },
                     { h: 'Where they come from' },
                     { tabla: { head: ['Per gram', 'Calories'], rows: [['Protein', '4 kcal'], ['Carbs', '4 kcal'], ['Fat', '9 kcal'], ['Alcohol', '7 kcal']] } },
                     { dato: 'That is why oil adds up: one tablespoon has about 120 kcal, more than a medium apple.' },
+                    { h: 'How exact is your number?' },
+                    { p: 'The app uses the official equations of the US and Canada, built by measuring how much people really burn. They are still averages: two people who look the same on paper can differ by 200 or 300 kcal. Use it as a <b>starting point</b>, log your weight for 2 or 3 weeks and adjust by 100 or 200.' },
                     { h: 'Do I have to count them?' },
                     { p: 'No. Counting for a couple of weeks teaches you what foods contain. After that you can eyeball it with the plate method. If counting makes you anxious, skip it: watch your weight and adjust portions.' },
                     { pregunta: {
@@ -905,7 +969,7 @@ export const NUTRICION = {
                         ['Calories are slipping through', 'It is the most common cause. Without meaning to, many people log quite a bit less than they eat, even more so when dieting. For a week, measure oil, drinks, nibbles and weekends.'],
                         ['You are holding water', 'It happens with more salt, a new workout, sore muscles or before your period. Fat may be dropping without showing.'],
                         ['You move less', 'When dieting we move less without noticing. Check your steps.'],
-                        ['You weigh less, so you burn less', 'A lighter body needs less energy. Recalculate your calories every 4 or 5 kilos.'],
+                        ['You weigh less, so you burn less', 'A lighter body needs less energy. The app recalculates on its own when you log your weight.'],
                     ] },
                     { h: 'Did I break my metabolism?' },
                     { p: 'No. Your body burns a little less while you diet, but once your weight settles the difference is a few dozen calories a day: less than a piece of fruit.' },

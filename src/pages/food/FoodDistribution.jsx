@@ -66,7 +66,7 @@ export const FoodDistribution = () => {
                         )}
                     </div>
                     <MealPlan plan={viendo} dia={dia} numeros={numeros} />
-                    <p className="text-sm text-ink-muted mt-3">{t(numeros ? 'meals.examplesTarget' : 'meals.examples')}</p>
+                    <p className="text-sm text-ink-muted mt-3">{t(numeros ? 'meals.examplesTarget' : 'meals.examples')} {t('meals.raw')}</p>
                 </div>
 
                 <aside className="lg:col-span-2 min-w-0">

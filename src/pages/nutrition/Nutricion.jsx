@@ -63,7 +63,7 @@ export const Nutricion = () => {
                             {COMIDAS.map(c => (
                                 <div key={c}>
                                     <dt className="text-sm text-ink-muted">{t(`meals.${c}`)}</dt>
-                                    <dd className="font-medium leading-snug">{platoDe(cambios, objetivo, hoy, c, lang)[0]}</dd>
+                                    <dd className="font-medium leading-snug">{platoDe(cambios, objetivo, hoy, c)[lang === 'es' ? 'es' : 'en']}</dd>
                                 </div>
                             ))}
                         </dl>

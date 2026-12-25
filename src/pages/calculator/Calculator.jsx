@@ -4,7 +4,7 @@ import { ArrowRight, Pencil, UtensilsCrossed } from 'lucide-react'
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { PortadaNutricion } from '../../component/PortadaNutricion'
-import { FACTORES_ACTIVIDAD, validar, LIMITES } from '../../services/calories'
+import { ACTIVIDADES, LIMITES, validar } from '../../services/calories'
 import { pesoTexto } from '../../services/peso'
 import { miles } from '../nutrition/formato'
 import { TarjetaNumeros } from '../nutrition/Numeros'
@@ -90,7 +90,7 @@ const Formulario = ({ inicial, pesoAnotado, onGuardar, onCancelar }) => {
                 <label htmlFor="activity" className="block text-sm font-semibold mb-1.5">{t('calc.activity')}</label>
                 <select {...atributos('activity')}>
                     <option value="">{t('calc.select')}</option>
-                    {Object.keys(FACTORES_ACTIVIDAD).map(a => <option key={a} value={a}>{t(`calc.${a}`)}</option>)}
+                    {ACTIVIDADES.map(a => <option key={a} value={a}>{t(`calc.${a}`)}</option>)}
                 </select>
                 {errorDe('activity')}
             </div>

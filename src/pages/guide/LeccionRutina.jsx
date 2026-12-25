@@ -27,7 +27,7 @@ const TuEsquema = () => {
     const { t } = useLang()
     const { perfil } = useAuth()
     if (!perfil?.fitnessGoal) return null
-    const e = esquemaPara(perfil.fitnessGoal, perfil.experience)
+    const e = esquemaPara(perfil.fitnessGoal, perfil.experience, perfil.trainingDays)
     return <ParaVos>{t('guide.yourScheme', {
         o: t(`onb.goal.${perfil.fitnessGoal}`), s: e.c.series, r: e.c.reps, s2: e.a.series, r2: e.a.reps, d: mmss(e.descanso),
     })}</ParaVos>

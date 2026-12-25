@@ -1,4 +1,4 @@
-import { calcularBasal, FACTORES_ACTIVIDAD, validar } from './calories'
+import { ACTIVIDADES, calcularBasal, calcularGasto, validar } from './calories'
 import { pesoNumero } from './peso'
 
 /*
@@ -6,8 +6,8 @@ import { pesoNumero } from './peso'
   segun el objetivo. Sin React ni pedidos.
 
   De donde salen los valores (todo orientativo):
-  - Volumen: 10-20 % sobre el mantenimiento; el que ya tiene experiencia, el
-    minimo (Iraki y otros, 2019).
+  - Volumen: 10 % sobre el mantenimiento, 15 % el que empieza (Iraki y otros,
+    2019; Helms y otros, 2023: mas que eso suma sobre todo grasa).
   - Proteina: 1,4-2 g/kg para quien entrena, y la parte alta en deficit
     (posicion de la ISSN, 2017).
   - Ritmo en deficit: hasta 0,5-1 % del peso por semana, para cuidar el
@@ -30,14 +30,30 @@ const MINIMO = { male: 1500, female: 1200 }
 // Aproximado: lo que hay que acumular de diferencia para mover un kilo.
 const KCAL_POR_KG = 7700
 
-/** El plan que corresponde al objetivo del cuestionario inicial. */
-export const planDelPerfil = (perfil) =>
-    ({ lose: 'deficit', muscle: 'surplus', strength: 'surplus', health: 'maintenance' })[perfil?.fitnessGoal] ?? 'maintenance'
+/** Indice de masa corporal, o null si falta la altura o el peso. */
+const imcDe = ({ weight, height }) => {
+    const kg = pesoNumero(weight), cm = pesoNumero(height)
+    return kg && cm ? kg / (cm / 100) ** 2 : null
+}
 
-/** Actividad sugerida segun los dias que entrena. */
+/*
+  El plan que corresponde al objetivo del cuestionario inicial. La fuerza sube
+  igual sin comer de mas, y con un IMC de 30 o mas ya hay reserva de sobra para
+  ganar musculo: ahi conviene recomponer antes que hacer volumen.
+*/
+export const planDelPerfil = (perfil, datos) => {
+    const plan = { lose: 'deficit', muscle: 'surplus', strength: 'maintenance', health: 'maintenance' }[perfil?.fitnessGoal] ?? 'maintenance'
+    return plan === 'surplus' && (imcDe(datos) ?? 0) >= 30 ? 'recomp' : plan
+}
+
+/*
+  Actividad sugerida segun los dias que entrena. Nunca mas que 'moderate':
+  tres o cuatro horas de pesas por semana cambian poco el gasto de un dia, y lo
+  que lo sube de verdad (el trabajo, caminar) solo lo sabe la persona.
+*/
 export const actividadDelPerfil = (perfil) => {
     const d = perfil?.trainingDays
-    return !d ? '' : d < 3 ? 'light' : d < 6 ? 'moderate' : 'intense'
+    return !d ? '' : d < 3 ? 'sedentary' : 'moderate'
 }
 
 const redondear = (n, a) => Math.round(n / a) * a
@@ -57,9 +73,9 @@ export const armarNutricion = (datos, objetivo, nivel) => {
     if (Object.keys(validar(datos)).length) return null
     const kg = pesoNumero(datos.weight)
     const metros = pesoNumero(datos.height) / 100
-    const imc = kg / (metros * metros)
+    const imc = imcDe(datos)
     const basal = calcularBasal(datos)
-    const mantenimiento = basal * FACTORES_ACTIVIDAD[datos.activity]
+    const mantenimiento = calcularGasto(datos)
     const regla = REGLAS[objetivo]
     const recorta = regla.ajuste < 0
 
@@ -142,7 +158,9 @@ export const nutricionDe = (guardados, perfil) => {
         gender: '', age: '', height: '', activity: actividadDelPerfil(perfil), ...guardados,
         weight: String(perfil?.currentWeight ?? guardados.weight ?? ''),
     }
-    const objetivo = PLANES_ID.includes(guardados.objetivo) ? guardados.objetivo : planDelPerfil(perfil)
+    // 'light' (1 a 3 dias de ejercicio) era un nivel propio hasta diciembre de 2026.
+    if (!ACTIVIDADES.includes(datos.activity)) datos.activity = datos.activity === 'light' ? 'sedentary' : ''
+    const objetivo = PLANES_ID.includes(guardados.objetivo) ? guardados.objetivo : planDelPerfil(perfil, datos)
     // Sin haber confirmado los datos no hay plan, aunque el perfil alcance.
     return { datos, objetivo, plan: guardados.gender ? armarNutricion(datos, objetivo, perfil?.experience) : null }
 }

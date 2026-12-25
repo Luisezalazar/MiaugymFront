@@ -35,7 +35,6 @@ const E = {
     rodillas: { slug: 'hanging-knee-raise', es: 'Elevación de rodillas colgado', en: 'Hanging Knee Raise' },
     remoBarra: { slug: 'barbell-row', es: 'Remo con barra', en: 'Barbell Row', c: true },
     gemelos: { slug: 'standing-calf-raise', es: 'Elevación de talones de pie', en: 'Standing Calf Raise' },
-    jalonCerrado: { slug: 'close-grip-lat-pulldown', es: 'Jalón agarre cerrado', en: 'Close-Grip Lat Pulldown', c: true },
     martillo: { slug: 'hammer-curl', es: 'Curl martillo', en: 'Hammer Curl' },
     tricepsNuca: { slug: 'overhead-tricep-extension', es: 'Extensión de tríceps sobre la cabeza', en: 'Overhead Tricep Extension' },
     extension: { slug: 'leg-extension', es: 'Extensión de cuádriceps', en: 'Leg Extension' },
@@ -47,12 +46,12 @@ const E = {
 // --- Rutinas sueltas -------------------------------------------------------
 
 const R = {
-    fullA: { es: 'Cuerpo completo A', en: 'Full body A', ej: [E.sentadilla, E.banca, E.jalon, E.pressHombro, E.curlFemoral, E.plancha] },
+    fullA: { es: 'Cuerpo completo A', en: 'Full body A', ej: [E.sentadilla, E.banca, E.jalon, E.pressHombro, E.curlFemoral, E.gemelos, E.plancha] },
     fullB: { es: 'Cuerpo completo B', en: 'Full body B', ej: [E.rumano, E.inclinado, E.remoPolea, E.prensa, E.lateral, E.curl, E.triceps] },
-    fullC: { es: 'Cuerpo completo C', en: 'Full body C', ej: [E.bulgara, E.pressMaquina, E.remoMancuerna, E.hipThrust, E.facePull, E.rodillas] },
+    fullC: { es: 'Cuerpo completo C', en: 'Full body C', ej: [E.bulgara, E.pressMaquina, E.remoMancuerna, E.hipThrust, E.facePull, E.gemelosSentado, E.rodillas] },
     torsoA: { es: 'Torso A', en: 'Upper A', ej: [E.banca, E.remoBarra, E.pressHombro, E.jalon, E.curl, E.triceps] },
     piernaA: { es: 'Pierna A', en: 'Lower A', ej: [E.sentadilla, E.rumano, E.prensa, E.curlFemoral, E.gemelos, E.plancha] },
-    torsoB: { es: 'Torso B', en: 'Upper B', ej: [E.inclinado, E.remoPolea, E.jalonCerrado, E.lateral, E.martillo, E.tricepsNuca, E.facePull] },
+    torsoB: { es: 'Torso B', en: 'Upper B', ej: [E.inclinado, E.remoPolea, E.pressMaquina, E.lateral, E.martillo, E.tricepsNuca, E.facePull] },
     piernaB: { es: 'Pierna B', en: 'Lower B', ej: [E.hipThrust, E.bulgara, E.extension, E.femoralSentado, E.gemelosSentado, E.rodillas] },
     empuje: { es: 'Empuje (pecho, hombro, tríceps)', en: 'Push (chest, shoulders, triceps)', ej: [E.banca, E.pressHombro, E.inclinado, E.lateral, E.triceps, E.tricepsNuca] },
     tiron: { es: 'Tirón (espalda, bíceps)', en: 'Pull (back, biceps)', ej: [E.jalon, E.remoBarra, E.remoPolea, E.facePull, E.curl, E.martillo] },
@@ -89,13 +88,20 @@ export const ESQUEMAS = {
 
 const ajustePorNivel = { beginner: -1, intermediate: 0, advanced: 1 }
 
-export const esquemaPara = (objetivo, nivel) => {
+/**
+ * Con 5 dias o mas cada musculo ya se repite mucho: va una serie menos por
+ * ejercicio grande. Sin eso, seis dias daban mas de 25 series semanales de
+ * espalda y brazos, y pasando las 20 casi no suma.
+ */
+export const esquemaPara = (objetivo, nivel, dias) => {
     const base = ESQUEMAS[objetivo] || ESQUEMAS.muscle
-    const delta = ajustePorNivel[nivel] ?? 0
+    const delta = (ajustePorNivel[nivel] ?? 0) - (dias >= 5 ? 1 : 0)
+    // Con 6 a 8 repeticiones ya se gana fuerza, y para aprender es mas seguro que con 4.
+    const reps = objetivo === 'strength' && nivel === 'beginner' ? '6-8' : base.c.reps
     // Principiante: una serie menos (minimo 2). Avanzado: una mas solo en los
     // compuestos, que es donde rinde.
     return {
-        c: { ...base.c, series: Math.max(2, base.c.series + delta) },
+        c: { reps, series: Math.max(2, base.c.series + delta) },
         a: { ...base.a, series: Math.max(2, base.a.series + Math.min(0, delta)) },
         descanso: base.descanso,
     }
@@ -108,7 +114,7 @@ export const esquemaPara = (objetivo, nivel) => {
 export const armarPlan = ({ dias, objetivo, nivel, lang = 'es' }) => {
     const n = Math.min(7, Math.max(1, Number(dias) || 3))
     const division = DIVISIONES[n]
-    const esquema = esquemaPara(objetivo, nivel)
+    const esquema = esquemaPara(objetivo, nivel, n)
     return division.rutinas.map(r => ({
         name: r[lang] || r.es,
         duration: esquema.descanso,

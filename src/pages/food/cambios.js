@@ -18,8 +18,8 @@ export const otraIdea = (userId, cambios, plan, dia, comida) => {
     return nuevos
 }
 
-/** [plato, ingredientes] de esa comida. */
-export const platoDe = (cambios, plan, dia, comida, lang) => {
+/** El plato de esa comida: { es, en, items, verdura } */
+export const platoDe = (cambios, plan, dia, comida) => {
     const filas = PLANES[plan].comidas[comida]
-    return filas[(dia + (cambios[lugar(plan, dia, comida)] || 0)) % filas.length][lang === 'es' ? 'es' : 'en']
+    return filas[(dia + (cambios[lugar(plan, dia, comida)] || 0)) % filas.length]
 }

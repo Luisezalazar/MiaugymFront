@@ -148,7 +148,7 @@ const EditRoutineForm = ({ routine }) => {
             ? lista.map(x => (x.clave === cambiado.clave ? { ...x, ...datos } : x))
             : [...lista, {
                 clave: `n${Date.now()}`, weight: '', unit: 'kg', ...datos,
-                ...valoresPara(e, esquemaPara(perfil?.fitnessGoal, perfil?.experience)),
+                ...valoresPara(e, esquemaPara(perfil?.fitnessGoal, perfil?.experience, perfil?.trainingDays)),
             }]))
     }
 
