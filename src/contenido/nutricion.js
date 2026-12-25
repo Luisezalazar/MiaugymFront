@@ -2,9 +2,8 @@
   Guia de nutricion, en los dos idiomas. Cada leccion es una lista de bloques
   que dibuja component/aprender/Leccion.jsx (ahi estan las claves posibles).
 
-  Son valores generales. Los numeros salen de la OMS (azucares, sal, fibra,
-  frutas y verduras), la posicion de la ISSN de 2017 sobre proteina y las
-  revisiones de Helms (2014) e Iraki (2019) sobre deficit y volumen.
+  Son valores generales. De donde sale cada cosa esta en fuentes.js, por
+  leccion: si cambia un numero de aca, revisar tambien la fuente.
 */
 
 export const NUTRICION = {
@@ -22,9 +21,11 @@ export const NUTRICION = {
                         ['Asegurá la proteína', 'Es lo que más te ayuda a cuidar el músculo y a llegar con menos hambre. Poné una porción en cada comida.'],
                         ['Llená medio plato de verduras', 'Ocupan mucho lugar y tienen pocas calorías: comés un plato grande con menos energía.'],
                         ['Recortá donde no lo notás', 'Gaseosas, jugos, alcohol, aceite sin medir y picoteo. Suele alcanzar con eso.'],
-                        ['Seguí entrenando pesado', 'Entrenar fuerza le avisa al cuerpo que ese músculo lo necesitás. No cambies las pesas por solo cardio.'],
+                        ['Seguí entrenando pesado', 'Entrenar fuerza le avisa al cuerpo que ese músculo lo necesitás. Mantené los pesos y las series: no cambies las pesas por solo cardio.'],
                         ['Caminá más', 'Sumar pasos gasta energía sin darte tanta hambre ni cansarte para entrenar.'],
+                        ['Dormí 7 horas o más', 'En un estudio chico, con la misma dieta, los que durmieron 5 horas y media perdieron menos de la mitad de grasa que los que durmieron 8 y media.'],
                     ] },
+                    { dato: 'La app nunca te recorta más de 500 kcal por día. Pasando de ahí, ganar músculo se vuelve muy difícil y aumenta el riesgo de perderlo.' },
                     { h: 'Ideas de comidas' },
                     { ideas: [
                         ['Desayuno o merienda', ['Omelette de 2 huevos con espinaca y una tostada', 'Yogur descremado con frutos rojos y avena', 'Tostada con queso cottage y tomate']],
@@ -37,9 +38,9 @@ export const NUTRICION = {
                         'Mirá el <b>promedio de la semana</b>, no el número de un día: el agua y la sal te mueven uno o dos kilos.',
                         'Si en 2 o 3 semanas no bajaste nada, recortá 100 a 200 kcal o sumá unos 2.000 pasos por día.',
                         'Si bajás más rápido de lo indicado y perdés fuerza, comé un poco más.',
-                        'Después de 8 a 12 semanas, hacé 1 o 2 semanas de mantenimiento para descansar.',
+                        'Después de 8 a 12 semanas podés hacer 1 o 2 de mantenimiento. No hace que bajes más rápido, pero ayuda con el hambre y a sostenerlo.',
                     ] },
-                    { cuidado: 'Frená y consultá si tenés mareos, se te corta la menstruación, no dormís o pensás en comida todo el día. Más déficit no es mejor.' },
+                    { cuidado: 'Frená y consultá si tenés mareos, se te corta la menstruación, estás siempre cansado o de mal humor, no dormís o pensás en comida todo el día. Más déficit no es mejor.' },
                     { pregunta: {
                         q: 'Bajaste 1 kg en los primeros tres días. ¿Qué pasó?', opciones: ['Perdí 1 kg de grasa', 'Es sobre todo agua', 'Perdí músculo'], ok: 1,
                         por: 'Al comer menos hidratos y sal, el cuerpo suelta agua. La grasa baja mucho más despacio.',
@@ -95,7 +96,7 @@ export const NUTRICION = {
                     { vivo: 'numeros', plan: 'surplus' },
                     { h: 'Cómo hacerlo' },
                     { pasos: [
-                        ['Subí de a poco', 'Un 10 a 20 % sobre tu mantenimiento. Si ya tenés años de entrenamiento, quedate en el mínimo.'],
+                        ['Subí de a poco', 'Un 10 % sobre tu mantenimiento, o hasta 15 % si estás empezando. En un estudio, comer más que eso no dio más músculo: dio sobre todo más grasa.'],
                         ['Priorizá los hidratos', 'Arroz, fideos, papa, avena y pan son la nafta para entrenar fuerte.'],
                         ['Proteína en cada comida', 'Con 1,6 a 2 g por kilo por día alcanza. Más no te hace crecer más rápido.'],
                         ['Entrená para crecer', 'Unas 10 series o más por músculo por semana, cerca del fallo, sumando peso o repeticiones.'],
@@ -140,7 +141,7 @@ export const NUTRICION = {
                     { h: 'Cómo hacerlo sin contar todo' },
                     { pasos: [
                         ['Repetí una estructura', 'Medio plato de verduras, un cuarto de proteína y un cuarto de hidratos en las comidas principales.'],
-                        ['Comé sentado y despacio', 'La saciedad tarda unos 20 minutos en llegar.'],
+                        ['Comé sentado y despacio', 'Sin pantalla es más fácil darte cuenta de cuándo ya estás satisfecho.'],
                         ['Dejá lugar para lo que te gusta', 'Si la mayor parte de lo que comés es comida de verdad, un asado o una pizza no cambian nada.'],
                         ['Pesate una vez por semana', 'Elegí un rango de 2 kg. Mientras estés adentro, no toques nada.'],
                     ] },
@@ -149,7 +150,7 @@ export const NUTRICION = {
                         ['Desayuno', ['Pan integral con palta y huevo', 'Yogur con frutas y granola', 'Café con leche y tostadas con queso']],
                         ['Almuerzo o cena', ['Pollo con arroz y verduras', 'Fideos con atún y tomate', 'Tarta de verdura con ensalada', 'Milanesa al horno con puré mixto']],
                     ] },
-                    { dato: 'Si venís de un déficit, subí de a 100 o 200 kcal por semana hasta llegar a tu mantenimiento. Es normal que el peso suba un poco al principio: es agua y comida, no grasa.' },
+                    { dato: 'Si venís de un déficit, podés volver a tu mantenimiento de una vez o subiendo de a 100 o 200 kcal por semana: el resultado es parecido, elegí lo que te ordene más. Es normal que el peso suba un poco al principio: es agua y comida, no grasa.' },
                     { ir: ['/food?plan=maintenance', 'Ver el menú de mantenimiento'] },
                 ],
             },
@@ -190,11 +191,11 @@ export const NUTRICION = {
                 bloques: [
                     { p: 'Las calorías deciden tu peso. Los <b>macros</b> deciden cómo te sentís, cómo rendís y si lo que cambia es grasa o músculo. Ninguno es malo.' },
                     { h: 'Proteínas: construyen' },
-                    { p: 'Reparan y hacen crecer el músculo, y son las que más llenan. Si entrenás, apuntá a <b>1,4 a 2 g por kilo de peso por día</b>; la parte alta, si estás en déficit.' },
+                    { p: 'Reparan y hacen crecer el músculo, y son las que más llenan. Si entrenás, apuntá a <b>1,4 a 2 g por kilo de peso por día</b>. Pasando los 1,6 ya casi no se gana músculo extra; la parte alta conviene si estás en déficit. Después de los 65, repartila en comidas de 25 a 30 g.' },
                     { h: 'Hidratos: dan energía' },
                     { p: 'Son el combustible de las series pesadas. No engordan por sí solos ni de noche: engorda pasarte de calorías. Elegí más seguido los que traen fibra: avena, legumbres, papa, fruta, arroz y pan integral.' },
                     { h: 'Grasas: regulan' },
-                    { p: 'Hacen falta para las hormonas y para absorber vitaminas. No las saques del todo. Preferí aceite de oliva, palta, frutos secos y pescado; y menos frituras, manteca y ultraprocesados.' },
+                    { p: 'Hacen falta para las hormonas y para absorber vitaminas. No las saques del todo: que sean entre un 20 y un 30 % de tus calorías. Preferí aceite de oliva, palta, frutos secos y pescado. Las <b>saturadas</b> (manteca, crema, grasa de la carne, facturas), menos del 10 %.' },
                     { tabla: { head: ['Macro', 'Buenas fuentes', 'Con moderación'], rows: [
                         ['Proteínas', 'Huevo, pollo, carne magra, pescado, lácteos, legumbres, tofu', 'Fiambres y embutidos'],
                         ['Hidratos', 'Avena, arroz, papa, batata, legumbres, fruta, pan integral', 'Gaseosas, golosinas, facturas'],
@@ -224,7 +225,7 @@ export const NUTRICION = {
                     ] } },
                     { dato: 'Son valores aproximados: cambian según la marca y el corte. Mirá la etiqueta.' },
                     { h: 'Si no comés carne' },
-                    { p: 'Se puede perfectamente. Combiná en el día legumbres con cereales (lentejas con arroz, hummus con pan) y sumá huevo, lácteos o tofu si los comés. Si sos vegano, consultá por la vitamina B12: hay que suplementarla.' },
+                    { p: 'Se puede perfectamente. Combiná en el día legumbres con cereales (lentejas con arroz, hummus con pan) y sumá huevo, lácteos o tofu si los comés. Con la misma proteína, los veganos ganan tanto músculo como los que comen carne: se comparó entrenando 12 semanas. Eso sí, si sos vegano tenés que tomar <b>vitamina B12</b> siempre: consultá la dosis.' },
                     { h: 'Trucos para llegar' },
                     { lista: [
                         'Empezá el día con proteína: es donde casi todos se quedan cortos.',
@@ -233,10 +234,10 @@ export const NUTRICION = {
                         'Armá el plato empezando por la proteína y después completá.',
                     ] },
                     { h: '¿Y los suplementos?' },
-                    { p: 'La proteína en polvo es comida práctica, nada más. La <b>creatina</b> es de lo más estudiado para ganar fuerza: 3 a 5 g por día. Si tenés problemas de riñón o tomás medicación, consultá antes. El resto, casi siempre, es gasto.' },
+                    { p: 'La proteína en polvo es comida práctica, nada más: sirve si no llegás con la comida. Más adelante hay una lección con los pocos suplementos que valen la pena.' },
                     { pregunta: {
                         q: 'Pesás 70 kg y entrenás. ¿Cuánta proteína por día es razonable?', opciones: ['40 g', 'Entre 100 y 140 g', '250 g'], ok: 1,
-                        por: '70 × 1,4 = 98 y 70 × 2 = 140. Más que eso no te suma músculo extra.',
+                        por: '70 × 1,4 = 98 y 70 × 2 = 140. Comer más que eso no te suma músculo extra.',
                     } },
                 ],
             },
@@ -268,6 +269,67 @@ export const NUTRICION = {
                 ],
             },
             {
+                id: 'semana', titulo: 'Qué comer en la semana', bajada: 'Lo que recomiendan las guías argentinas',
+                bloques: [
+                    { p: 'Ningún plato tiene que ser perfecto. Lo que cuenta es cómo queda la semana entera. Estas son las cantidades de las <b>Guías Alimentarias para la Población Argentina</b>:' },
+                    { tabla: { head: ['Alimento', 'Cuánto'], rows: [
+                        ['Frutas y verduras', '5 porciones por día: medio plato de verduras en almuerzo y cena, y 2 o 3 frutas'],
+                        ['Agua', '8 vasos por día'],
+                        ['Leche, yogur o queso', '3 porciones por día'],
+                        ['Pescado', '2 veces por semana o más'],
+                        ['Pollo, pavo o cerdo magro', '2 veces por semana'],
+                        ['Carne roja', 'Hasta 3 veces por semana'],
+                        ['Huevo', 'Hasta 1 por día'],
+                        ['Aceite crudo', '2 cucharadas por día'],
+                        ['Frutos secos sin sal', 'Un puñado, al menos 1 vez por semana'],
+                    ] } },
+                    { p: 'Las legumbres (lentejas, garbanzos, porotos) pueden reemplazar a la carne cuando quieras. Dan proteína, hidratos y mucha fibra, y son baratas.' },
+                    { dato: 'Si entrenás, vas a necesitar algo más de proteína que esto. Sumala con más pescado, pollo, lácteos y legumbres antes que con más huevo o carne roja.' },
+                    { h: 'Por dónde empezar' },
+                    { pasos: [
+                        ['Semana 1: verdura en el almuerzo', 'Medio plato, como te guste. Nada más.'],
+                        ['Semana 2: dos frutas por día', 'Una en el desayuno y otra en la merienda.'],
+                        ['Semana 3: legumbres dos veces', 'Un guiso, una ensalada o hummus.'],
+                        ['Semana 4: pescado una vez', 'La lata de atún o de caballa también cuenta.'],
+                    ] },
+                    { cuidado: 'Si tenés colesterol alto, diabetes o una enfermedad del corazón, preguntale a tu médico cuánto huevo y carne roja te conviene.' },
+                    { pregunta: {
+                        q: '¿Cuál es la forma más fácil de llegar a las 5 porciones?', opciones: ['Un jugo de naranja grande', 'Verdura en las dos comidas y dos o tres frutas'], ok: 1,
+                        por: 'El jugo tiene casi toda el azúcar de la fruta y casi nada de su fibra.',
+                    } },
+                    { ir: ['/food', 'Ver el menú de la semana'] },
+                ],
+            },
+            {
+                id: 'limitar', titulo: 'Ultraprocesados, azúcar y alcohol', bajada: 'Qué limitar, y cuánto',
+                bloques: [
+                    { p: 'Un <b>ultraprocesado</b> es un producto hecho con ingredientes que no tenés en tu cocina: snacks, galletitas, gaseosas, salchichas, sopas instantáneas. No son veneno, pero hacen muy fácil pasarte.' },
+                    { h: 'Lo que se vio en los estudios' },
+                    { lista: [
+                        'Con comida libre, la gente comió unas <b>500 kcal más por día</b> cuando el menú era ultraprocesado, y subió casi 1 kg en dos semanas.',
+                        'En otro, dos grupos de menús cumplían las mismas guías de alimentación. Con comida poco procesada bajaron <b>casi el doble</b>.',
+                    ] },
+                    { h: 'Cambios fáciles' },
+                    { ideas: [
+                        ['En vez de', ['Gaseosa o jugo en caja', 'Galletitas a la tarde', 'Salchichas o nuggets', 'Cereal azucarado']],
+                        ['Probá', ['Soda con limón', 'Fruta con yogur o frutos secos', 'Huevo, atún o pollo ya cocido', 'Avena con banana']],
+                    ] },
+                    { h: 'Azúcar' },
+                    { p: 'La OMS pone el tope en el <b>10 % de tus calorías</b>: unos 50 g por día en una dieta de 2.000. Una gaseosa común de medio litro ya los tiene. Bajar al 5 % es todavía mejor. La azúcar de la fruta entera no cuenta.' },
+                    { h: '¿Y los edulcorantes?' },
+                    { p: 'La OMS no los recomienda para controlar el peso, porque a largo plazo no se vio que ayuden a bajar grasa. Pueden servirte de paso para dejar la gaseosa común, pero la meta es que tu bebida de todos los días sea agua o soda.' },
+                    { h: 'Alcohol' },
+                    { p: 'Tiene 7 kcal por gramo, casi como la grasa, y no llena. Las guías argentinas ponen como máximo <b>2 medidas por día para varones y 1 para mujeres</b>, y cuanto menos, mejor. Tomar mucho después de entrenar frena la recuperación del músculo, aunque comas proteína.' },
+                    { cuidado: 'Nada de alcohol si estás embarazada, si sos menor o si vas a manejar.' },
+                    { dato: 'No hace falta prohibirte nada. Si la mayoría de lo que comés es comida de verdad, lo demás entra sin problema.' },
+                    { pregunta: {
+                        q: 'Querés bajar de peso con un solo cambio. ¿Cuál rinde más?', opciones: ['Cambiar gaseosa por agua', 'Dejar la fruta porque tiene azúcar'], ok: 0,
+                        por: 'Medio litro de gaseosa por día son unas 200 kcal que no te llenan. La fruta entera sí llena.',
+                    } },
+                    { ir: ['/calculatorFoods', 'Analizar un alimento'] },
+                ],
+            },
+            {
                 id: 'etiquetas', titulo: 'Leer una etiqueta', bajada: 'En 30 segundos y sin caer en trampas',
                 bloques: [
                     { p: 'El frente del paquete es publicidad. La verdad está atrás, en la tabla y en la lista de ingredientes.' },
@@ -275,7 +337,7 @@ export const NUTRICION = {
                         ['Mirá la porción', 'Las calorías pueden ser de 30 g y vos te comés 90. Para comparar dos productos, usá siempre la columna de 100 g.'],
                         ['Buscá proteína y azúcares', 'Un yogur "proteico" con más azúcar que proteína es un postre.'],
                         ['Leé los ingredientes', 'Van de mayor a menor cantidad. Si el azúcar está entre los tres primeros, ya sabés qué es.'],
-                        ['Fijate en los sellos', 'Los octógonos negros avisan exceso de azúcares, grasas, sodio o calorías. Sirven para comparar rápido.'],
+                        ['Fijate en los sellos', 'Los octógonos negros avisan exceso de azúcares, grasas, sodio o calorías, y sirven para comparar rápido. Que no tenga ninguno no lo hace saludable: mirá igual la tabla.'],
                     ] },
                     { h: 'Palabras que engañan' },
                     { tabla: { head: ['Dice', 'Lo que significa'], rows: [
@@ -309,7 +371,7 @@ export const NUTRICION = {
                     { h: 'Agua' },
                     { p: 'Como referencia, unos 2 litros por día entre agua y otras bebidas sin azúcar, y más si hace calor o transpirás mucho. La señal fácil: orina color amarillo claro.' },
                     { h: 'Café' },
-                    { p: 'Una taza 45 minutos antes puede ayudarte a rendir. Para un adulto sano, el tope es de unos 400 mg de cafeína por día (3 o 4 tazas). De tarde te puede sacar el sueño, y dormir mal te cuesta más de lo que te da el café.' },
+                    { p: 'Una o dos tazas una hora antes pueden ayudarte a rendir. Para un adulto sano, el tope es de unos 200 mg de cafeína de una vez y 400 mg por día (3 o 4 tazas); en el embarazo, bastante menos: consultalo. De tarde te puede sacar el sueño, y dormir mal te cuesta más de lo que te da el café.' },
                     { pregunta: {
                         q: 'Entrenaste y recién podés comer dentro de dos horas. ¿Perdiste el entrenamiento?', opciones: ['Sí, hay que comer en 30 minutos', 'No, no pasa nada'], ok: 1,
                         por: 'La famosa "ventana" es de varias horas, sobre todo si comiste antes de entrenar.',
@@ -341,8 +403,67 @@ export const NUTRICION = {
                         'Lo congelado conserva muy bien los nutrientes y no se te pudre.',
                         'Cociná doble la cena y ya tenés el almuerzo.',
                     ] },
-                    { cuidado: 'El arroz cocido no se deja horas afuera: guardalo en la heladera apenas se entibie. Y recalentá todo hasta que esté bien caliente.' },
+                    { cuidado: 'El arroz cocido no se deja afuera: a la heladera antes de una hora, y comelo al día siguiente o mandalo al freezer. Recalentarlo no elimina lo que se forma si quedó horas sin frío. El resto, recalentalo hasta que esté bien caliente y una sola vez.' },
                     { ir: ['/food', 'Ver el menú de la semana'] },
+                ],
+            },
+            {
+                id: 'meseta', titulo: 'Cuando la balanza no se mueve', bajada: 'Por qué pasa y qué tocar primero',
+                bloques: [
+                    { p: 'Unos días iguales no son un estancamiento. Preocupate recién si el <b>promedio de la semana</b> lleva 3 semanas sin cambiar. Entonces revisá esto en orden:' },
+                    { pasos: [
+                        ['Se te escapan calorías', 'Es lo más común. Sin querer, muchos anotan bastante menos de lo que comen, y más todavía si están a dieta. Medí una semana el aceite, las bebidas, el picoteo y el finde.'],
+                        ['Estás reteniendo agua', 'Pasa con más sal, un entrenamiento nuevo, dolor muscular o antes de menstruar. La grasa puede estar bajando y no se ve.'],
+                        ['Te movés menos', 'A dieta uno se mueve menos sin darse cuenta. Mirá tus pasos.'],
+                        ['Pesás menos, gastás menos', 'Un cuerpo más liviano necesita menos energía. Recalculá tus calorías cada 4 o 5 kilos.'],
+                    ] },
+                    { h: '¿Se me rompió el metabolismo?' },
+                    { p: 'No. El cuerpo gasta un poco menos mientras estás a dieta, pero cuando el peso se estabiliza la diferencia es de unas pocas decenas de calorías por día: menos que una fruta.' },
+                    { h: 'Cómo pesarte para que sirva' },
+                    { lista: [
+                        'A la mañana, después de ir al baño y antes de desayunar.',
+                        'Todos los días o una vez por semana: las dos formas funcionan. Lo que se compara es el promedio.',
+                        'Si pesarte te cambia el humor o te angustia, no lo hagas. Usá la cintura, la ropa y las fotos.',
+                    ] },
+                    { h: 'Qué cambiar' },
+                    { p: '<b>Una sola cosa por vez:</b> 100 a 200 kcal menos, o unos 2.000 pasos más por día. Esperá dos semanas antes de volver a tocar algo.' },
+                    { dato: 'Si llevás meses a dieta y estás agotado, tomate una o dos semanas de mantenimiento. No vas a bajar más rápido, pero ayuda con el hambre y a seguir.' },
+                    { cuidado: 'Si ya estás en el mínimo que marca la app, no recortes más: sumá movimiento o hablá con un nutricionista.' },
+                    { pregunta: {
+                        q: 'Empezaste una rutina nueva y esta semana subiste 800 g comiendo igual. ¿Qué es lo más probable?', opciones: ['Engordé 800 g', 'Es agua por el entrenamiento nuevo'], ok: 1,
+                        por: 'Para sumar 800 g de grasa tendrías que haber comido unas 6.000 kcal de más en la semana.',
+                    } },
+                    { ir: ['/nutrition', 'Revisar mis números'] },
+                ],
+            },
+            {
+                id: 'suplementos', titulo: 'Suplementos: cuáles sirven', bajada: 'Y en cuáles no gastar',
+                bloques: [
+                    { p: 'Ninguno es obligatorio. Primero van la comida, el entrenamiento y el sueño: sin eso, ningún polvo hace nada. Estos son los pocos con buen respaldo:' },
+                    { tabla: { head: ['Suplemento', 'Para qué', 'Cuánto'], rows: [
+                        ['Creatina monohidrato', 'Un poco más de fuerza y de músculo', '3 a 5 g por día, todos los días y a cualquier hora'],
+                        ['Proteína en polvo', 'Llegar a tu proteína cuando la comida no alcanza', 'Una medida, solo si te falta'],
+                        ['Cafeína', 'Rendir más ese día', 'Unos 3 mg por kilo una hora antes: 1 o 2 cafés'],
+                        ['Vitamina B12', 'Imprescindible si sos vegano', 'Todos los días o una vez por semana, en la dosis que te indiquen'],
+                    ] } },
+                    { h: 'Dudas sobre la creatina' },
+                    { lista: [
+                        '<b>¿Hay que hacer una carga?</b> No. Con 3 a 5 g por día llegás igual, solo que en unas semanas.',
+                        '<b>¿Retiene agua?</b> Al principio puede subir algo tu peso, sobre todo por agua dentro del músculo. No es grasa.',
+                        '<b>¿Daña los riñones?</b> En personas sanas y en esta dosis, no se vio. Si tenés un problema renal, no la uses.',
+                        '<b>¿Se cae el pelo?</b> La idea viene de un solo estudio, que ni siquiera midió la caída y nunca se repitió.',
+                    ] },
+                    { h: 'En qué no gastar' },
+                    { lista: [
+                        'Quemagrasas: efecto mínimo y algunos son peligrosos.',
+                        'Aminoácidos sueltos (BCAA): si llegás a tu proteína, ya los tenés.',
+                        '"Potenciadores" de testosterona y jugos detox.',
+                    ] },
+                    { cuidado: 'Consultá antes si tomás medicación, estás embarazada, sos menor o tenés problemas de riñón, corazón o presión. Y comprá productos con registro en la etiqueta (RNPA).' },
+                    { pregunta: {
+                        q: 'Tenés plata para una sola cosa. ¿Qué conviene si comés poca proteína?', opciones: ['BCAA', 'Huevos, legumbres y yogur', 'Quemagrasas'], ok: 1,
+                        por: 'La comida te da la proteína y todo lo demás. El suplemento es para cuando eso ya está.',
+                    } },
                 ],
             },
             {
@@ -390,9 +511,11 @@ export const NUTRICION = {
                         ['Lock in your protein', 'It does the most to protect muscle and keep hunger down. Have a serving at every meal.'],
                         ['Fill half the plate with vegetables', 'They take up space with few calories: a big plate with less energy.'],
                         ['Cut where you will not notice', 'Soda, juice, alcohol, unmeasured oil and grazing. That is often enough.'],
-                        ['Keep lifting heavy', 'Strength training tells your body it needs that muscle. Do not swap weights for cardio only.'],
+                        ['Keep lifting heavy', 'Strength training tells your body it needs that muscle. Keep your weights and sets: do not swap lifting for cardio only.'],
                         ['Walk more', 'Extra steps burn energy without making you as hungry or tired for training.'],
+                        ['Sleep 7 hours or more', 'In a small study with the same diet, people who slept five and a half hours lost less than half the fat of those who slept eight and a half.'],
                     ] },
+                    { dato: 'The app never cuts more than 500 kcal a day. Beyond that, building muscle becomes very hard and you risk losing it.' },
                     { h: 'Meal ideas' },
                     { ideas: [
                         ['Breakfast or snack', ['2-egg spinach omelette and a slice of toast', 'Low-fat yogurt with berries and oats', 'Toast with cottage cheese and tomato']],
@@ -405,9 +528,9 @@ export const NUTRICION = {
                         'Look at the <b>weekly average</b>, not one day: water and salt can move you a kilo or two.',
                         'If nothing changes in 2 or 3 weeks, cut 100 to 200 kcal or add about 2,000 steps a day.',
                         'If you lose faster than suggested and get weaker, eat a little more.',
-                        'After 8 to 12 weeks, take 1 or 2 weeks at maintenance as a break.',
+                        'After 8 to 12 weeks you can take 1 or 2 at maintenance. It will not make you lose faster, but it helps with hunger and with sticking to it.',
                     ] },
-                    { cuidado: 'Stop and get help if you feel dizzy, lose your period, cannot sleep or think about food all day. A bigger deficit is not a better one.' },
+                    { cuidado: 'Stop and get help if you feel dizzy, lose your period, are always tired or irritable, cannot sleep or think about food all day. A bigger deficit is not a better one.' },
                     { pregunta: {
                         q: 'You lost 1 kg in the first three days. What happened?', opciones: ['I lost 1 kg of fat', 'It is mostly water', 'I lost muscle'], ok: 1,
                         por: 'Eating fewer carbs and less salt makes the body release water. Fat comes off much more slowly.',
@@ -463,7 +586,7 @@ export const NUTRICION = {
                     { vivo: 'numeros', plan: 'surplus' },
                     { h: 'How to do it' },
                     { pasos: [
-                        ['Go up slowly', '10 to 20% above maintenance. If you have trained for years, stay at the low end.'],
+                        ['Go up slowly', '10% above maintenance, or up to 15% if you are starting out. In one study, gaining faster did not build more muscle: it mostly added fat.'],
                         ['Prioritize carbs', 'Rice, pasta, potato, oats and bread are the fuel for hard training.'],
                         ['Protein at every meal', '1.6 to 2 g per kilo per day is enough. More will not make you grow faster.'],
                         ['Train to grow', 'About 10 or more sets per muscle per week, close to failure, adding weight or reps.'],
@@ -508,7 +631,7 @@ export const NUTRICION = {
                     { h: 'How to do it without counting everything' },
                     { pasos: [
                         ['Repeat a structure', 'Half a plate of vegetables, a quarter protein and a quarter carbs at main meals.'],
-                        ['Eat sitting down, slowly', 'Fullness takes about 20 minutes to arrive.'],
+                        ['Eat sitting down, slowly', 'Without a screen it is easier to notice when you have had enough.'],
                         ['Leave room for what you enjoy', 'If most of what you eat is real food, a barbecue or a pizza changes nothing.'],
                         ['Weigh yourself once a week', 'Pick a 2 kg range. While you are inside it, change nothing.'],
                     ] },
@@ -517,7 +640,7 @@ export const NUTRICION = {
                         ['Breakfast', ['Whole-grain bread with avocado and egg', 'Yogurt with fruit and granola', 'Coffee with milk and cheese toast']],
                         ['Lunch or dinner', ['Chicken with rice and vegetables', 'Pasta with tuna and tomato', 'Vegetable tart with salad', 'Oven-baked breaded beef with mash']],
                     ] },
-                    { dato: 'Coming from a deficit, add 100 to 200 kcal per week until you reach maintenance. Your weight may rise a little at first: that is water and food, not fat.' },
+                    { dato: 'Coming from a deficit, you can go back to maintenance at once or add 100 to 200 kcal per week: results are similar, so pick what keeps you organized. Your weight may rise a little at first: that is water and food, not fat.' },
                     { ir: ['/food?plan=maintenance', 'See the maintenance menu'] },
                 ],
             },
@@ -558,11 +681,11 @@ export const NUTRICION = {
                 bloques: [
                     { p: 'Calories decide your weight. <b>Macros</b> decide how you feel, how you perform and whether what changes is fat or muscle. None of them is bad.' },
                     { h: 'Protein builds' },
-                    { p: 'It repairs and grows muscle and is the most filling. If you train, aim for <b>1.4 to 2 g per kilo of body weight per day</b>; the high end in a deficit.' },
+                    { p: 'It repairs and grows muscle and is the most filling. If you train, aim for <b>1.4 to 2 g per kilo of body weight per day</b>. Past 1.6 there is almost no extra muscle; the high end makes sense in a deficit. After 65, split it into meals with 25 to 30 g.' },
                     { h: 'Carbs fuel' },
                     { p: 'They power heavy sets. They do not make you fat by themselves or at night: eating too many calories does. Choose the ones with fibre more often: oats, legumes, potato, fruit, whole-grain rice and bread.' },
                     { h: 'Fats regulate' },
-                    { p: 'You need them for hormones and to absorb vitamins. Do not cut them completely. Prefer olive oil, avocado, nuts and fish; have less fried food, butter and ultra-processed snacks.' },
+                    { p: 'You need them for hormones and to absorb vitamins. Do not cut them completely: keep them at 20 to 30% of your calories. Prefer olive oil, avocado, nuts and fish. Keep <b>saturated</b> fat (butter, cream, meat fat, pastries) under 10%.' },
                     { tabla: { head: ['Macro', 'Good sources', 'In moderation'], rows: [
                         ['Protein', 'Eggs, chicken, lean beef, fish, dairy, legumes, tofu', 'Cold cuts and sausages'],
                         ['Carbs', 'Oats, rice, potato, sweet potato, legumes, fruit, whole-grain bread', 'Soda, sweets, pastries'],
@@ -592,7 +715,7 @@ export const NUTRICION = {
                     ] } },
                     { dato: 'These are approximate: they change with the brand and the cut. Check the label.' },
                     { h: 'If you do not eat meat' },
-                    { p: 'It is perfectly doable. Combine legumes and grains through the day (lentils with rice, hummus with bread) and add eggs, dairy or tofu if you eat them. If you are vegan, ask about vitamin B12: you need to supplement it.' },
+                    { p: 'It is perfectly doable. Combine legumes and grains through the day (lentils with rice, hummus with bread) and add eggs, dairy or tofu if you eat them. With the same protein, vegans build as much muscle as meat eaters: it was compared over 12 weeks of training. But if you are vegan you always need a <b>vitamin B12</b> supplement: ask about the dose.' },
                     { h: 'Tricks to get there' },
                     { lista: [
                         'Start the day with protein: that is where most people fall short.',
@@ -601,7 +724,7 @@ export const NUTRICION = {
                         'Build the plate from the protein, then fill in the rest.',
                     ] },
                     { h: 'What about supplements?' },
-                    { p: 'Protein powder is just convenient food. <b>Creatine</b> is among the best studied for strength: 3 to 5 g a day. If you have kidney problems or take medication, ask first. The rest is mostly wasted money.' },
+                    { p: 'Protein powder is just convenient food: useful if meals do not get you there. A later lesson covers the few supplements worth taking.' },
                     { pregunta: {
                         q: 'You weigh 70 kg and train. How much protein a day is reasonable?', opciones: ['40 g', '100 to 140 g', '250 g'], ok: 1,
                         por: '70 × 1.4 = 98 and 70 × 2 = 140. More than that will not add extra muscle.',
@@ -636,6 +759,67 @@ export const NUTRICION = {
                 ],
             },
             {
+                id: 'semana', titulo: 'What to eat in a week', bajada: 'What a national food guide suggests',
+                bloques: [
+                    { p: 'No plate has to be perfect. What counts is how the whole week turns out. These amounts come from the <b>Argentine national dietary guidelines</b>:' },
+                    { tabla: { head: ['Food', 'How much'], rows: [
+                        ['Fruit and vegetables', '5 servings a day: half a plate of vegetables at lunch and dinner, plus 2 or 3 fruits'],
+                        ['Water', '8 glasses a day'],
+                        ['Milk, yogurt or cheese', '3 servings a day'],
+                        ['Fish', 'Twice a week or more'],
+                        ['Chicken, turkey or lean pork', 'Twice a week'],
+                        ['Red meat', 'Up to 3 times a week'],
+                        ['Eggs', 'Up to 1 a day'],
+                        ['Raw oil', '2 tablespoons a day'],
+                        ['Unsalted nuts', 'A handful, at least once a week'],
+                    ] } },
+                    { p: 'Legumes (lentils, chickpeas, beans) can replace meat whenever you like. They bring protein, carbs and plenty of fibre, and they are cheap.' },
+                    { dato: 'If you train, you will need a bit more protein than this. Get it from more fish, chicken, dairy and legumes before adding more eggs or red meat.' },
+                    { h: 'Where to start' },
+                    { pasos: [
+                        ['Week 1: vegetables at lunch', 'Half a plate, any way you like. That is all.'],
+                        ['Week 2: two fruits a day', 'One at breakfast and one as a snack.'],
+                        ['Week 3: legumes twice', 'A stew, a salad or hummus.'],
+                        ['Week 4: fish once', 'Canned tuna or mackerel counts too.'],
+                    ] },
+                    { cuidado: 'If you have high cholesterol, diabetes or heart disease, ask your doctor how much egg and red meat suits you.' },
+                    { pregunta: {
+                        q: 'What is the easiest way to reach 5 servings?', opciones: ['A large orange juice', 'Vegetables at both meals and two or three fruits'], ok: 1,
+                        por: 'Juice has almost all the sugar of the fruit and almost none of its fibre.',
+                    } },
+                    { ir: ['/food', 'See the weekly menu'] },
+                ],
+            },
+            {
+                id: 'limitar', titulo: 'Ultra-processed food, sugar and alcohol', bajada: 'What to limit, and how much',
+                bloques: [
+                    { p: 'An <b>ultra-processed</b> food is made with ingredients you do not have in your kitchen: crisps, biscuits, soda, sausages, instant soup. They are not poison, but they make it very easy to overeat.' },
+                    { h: 'What studies found' },
+                    { lista: [
+                        'When they could eat freely, people ate about <b>500 kcal more per day</b> on an ultra-processed menu and gained nearly 1 kg in two weeks.',
+                        'In another one, both menus met the same dietary guidelines. With minimally processed food people lost <b>almost twice as much</b>.',
+                    ] },
+                    { h: 'Easy swaps' },
+                    { ideas: [
+                        ['Instead of', ['Soda or boxed juice', 'Biscuits in the afternoon', 'Sausages or nuggets', 'Sugary cereal']],
+                        ['Try', ['Sparkling water with lemon', 'Fruit with yogurt or nuts', 'Egg, tuna or cooked chicken', 'Oats with banana']],
+                    ] },
+                    { h: 'Sugar' },
+                    { p: 'The WHO sets the limit at <b>10% of your calories</b>: about 50 g a day on a 2,000 diet. A regular half-litre soda already has that. Going down to 5% is even better. The sugar in whole fruit does not count.' },
+                    { h: 'What about sweeteners?' },
+                    { p: 'The WHO does not recommend them for weight control, because in the long run they did not help people lose fat. They can be a stepping stone away from regular soda, but the goal is for your everyday drink to be water.' },
+                    { h: 'Alcohol' },
+                    { p: 'It has 7 kcal per gram, almost like fat, and does not fill you up. The Argentine guidelines set a maximum of <b>2 drinks a day for men and 1 for women</b>, and less is better. Drinking a lot after training slows muscle recovery, even if you eat protein.' },
+                    { cuidado: 'No alcohol if you are pregnant, underage or about to drive.' },
+                    { dato: 'You do not need to ban anything. If most of what you eat is real food, the rest fits in fine.' },
+                    { pregunta: {
+                        q: 'You want to lose weight with a single change. Which one pays off most?', opciones: ['Swapping soda for water', 'Quitting fruit because it has sugar'], ok: 0,
+                        por: 'Half a litre of soda a day is about 200 kcal that do not fill you up. Whole fruit does.',
+                    } },
+                    { ir: ['/calculatorFoods', 'Analyze a food'] },
+                ],
+            },
+            {
                 id: 'etiquetas', titulo: 'Read a label', bajada: 'In 30 seconds, without the traps',
                 bloques: [
                     { p: 'The front of the pack is advertising. The truth is on the back, in the table and the ingredients list.' },
@@ -643,7 +827,7 @@ export const NUTRICION = {
                         ['Check the serving', 'The calories may be for 30 g while you eat 90. To compare two products always use the 100 g column.'],
                         ['Look for protein and sugars', 'A "protein" yogurt with more sugar than protein is a dessert.'],
                         ['Read the ingredients', 'They go from most to least. If sugar is in the first three, you know what it is.'],
-                        ['Look at the warnings', 'Many countries use front labels for excess sugar, fat, salt or calories. They are great for a quick comparison.'],
+                        ['Look at the warnings', 'Many countries use front labels for excess sugar, fat, salt or calories, great for a quick comparison. Having none does not make it healthy: check the table anyway.'],
                     ] },
                     { h: 'Words that mislead' },
                     { tabla: { head: ['It says', 'What it means'], rows: [
@@ -677,7 +861,7 @@ export const NUTRICION = {
                     { h: 'Water' },
                     { p: 'As a reference, about 2 litres a day between water and other sugar-free drinks, and more if it is hot or you sweat a lot. The easy sign: pale yellow urine.' },
                     { h: 'Coffee' },
-                    { p: 'A cup 45 minutes before can help you perform. For a healthy adult the limit is about 400 mg of caffeine a day (3 or 4 cups). In the afternoon it can cost you sleep, and bad sleep costs more than coffee gives.' },
+                    { p: 'One or two cups an hour before can help you perform. For a healthy adult the limit is about 200 mg of caffeine at once and 400 mg a day (3 or 4 cups); in pregnancy it is much lower, so ask. In the afternoon it can cost you sleep, and bad sleep costs more than coffee gives.' },
                     { pregunta: {
                         q: 'You trained and cannot eat for two hours. Was the workout wasted?', opciones: ['Yes, you must eat within 30 minutes', 'No, it is fine'], ok: 1,
                         por: 'The famous "window" lasts several hours, especially if you ate before training.',
@@ -709,8 +893,67 @@ export const NUTRICION = {
                         'Frozen food keeps its nutrients well and does not rot.',
                         'Cook a double dinner and lunch is done.',
                     ] },
-                    { cuidado: 'Do not leave cooked rice out for hours: put it in the fridge as soon as it cools down. And reheat everything until it is piping hot.' },
+                    { cuidado: 'Do not leave cooked rice out: put it in the fridge within an hour, and eat it the next day or freeze it. Reheating does not remove what forms if it sat for hours without cold. Reheat everything else until piping hot, and only once.' },
                     { ir: ['/food', 'See the weekly menu'] },
+                ],
+            },
+            {
+                id: 'meseta', titulo: 'When the scale will not move', bajada: 'Why it happens and what to fix first',
+                bloques: [
+                    { p: 'A few flat days are not a plateau. Worry only if your <b>weekly average</b> has not changed for 3 weeks. Then check these in order:' },
+                    { pasos: [
+                        ['Calories are slipping through', 'It is the most common cause. Without meaning to, many people log quite a bit less than they eat, even more so when dieting. For a week, measure oil, drinks, nibbles and weekends.'],
+                        ['You are holding water', 'It happens with more salt, a new workout, sore muscles or before your period. Fat may be dropping without showing.'],
+                        ['You move less', 'When dieting we move less without noticing. Check your steps.'],
+                        ['You weigh less, so you burn less', 'A lighter body needs less energy. Recalculate your calories every 4 or 5 kilos.'],
+                    ] },
+                    { h: 'Did I break my metabolism?' },
+                    { p: 'No. Your body burns a little less while you diet, but once your weight settles the difference is a few dozen calories a day: less than a piece of fruit.' },
+                    { h: 'How to weigh yourself so it helps' },
+                    { lista: [
+                        'In the morning, after the bathroom and before breakfast.',
+                        'Daily or once a week: both work. What you compare is the average.',
+                        'If the scale ruins your mood or makes you anxious, skip it. Use your waist, clothes and photos.',
+                    ] },
+                    { h: 'What to change' },
+                    { p: '<b>One thing at a time:</b> 100 to 200 kcal less, or about 2,000 more steps a day. Wait two weeks before touching anything else.' },
+                    { dato: 'If you have dieted for months and feel drained, take one or two weeks at maintenance. You will not lose faster, but it helps with hunger and with carrying on.' },
+                    { cuidado: 'If you are already at the minimum the app shows, do not cut more: move more or talk to a dietitian.' },
+                    { pregunta: {
+                        q: 'You started a new routine and gained 800 g this week eating the same. What is most likely?', opciones: ['I gained 800 g of fat', 'It is water from the new training'], ok: 1,
+                        por: 'To gain 800 g of fat you would have needed about 6,000 extra kcal in the week.',
+                    } },
+                    { ir: ['/nutrition', 'Check my numbers'] },
+                ],
+            },
+            {
+                id: 'suplementos', titulo: 'Supplements: which ones work', bajada: 'And which are a waste of money',
+                bloques: [
+                    { p: 'None is mandatory. Food, training and sleep come first: without them no powder does anything. These are the few with good support:' },
+                    { tabla: { head: ['Supplement', 'What for', 'How much'], rows: [
+                        ['Creatine monohydrate', 'A bit more strength and muscle', '3 to 5 g a day, every day, at any time'],
+                        ['Protein powder', 'Reaching your protein when food is not enough', 'One scoop, only if you need it'],
+                        ['Caffeine', 'Performing better that day', 'About 3 mg per kilo an hour before: 1 or 2 coffees'],
+                        ['Vitamin B12', 'Essential if you are vegan', 'Daily or once a week, at the dose you are told'],
+                    ] } },
+                    { h: 'Questions about creatine' },
+                    { lista: [
+                        '<b>Do I need a loading phase?</b> No. With 3 to 5 g a day you get there too, just in a few weeks.',
+                        '<b>Does it hold water?</b> At first your weight may go up a little, mostly from water inside the muscle. It is not fat.',
+                        '<b>Does it damage the kidneys?</b> Not in healthy people at this dose. If you have a kidney problem, do not use it.',
+                        '<b>Does it cause hair loss?</b> The idea comes from a single study that did not even measure hair loss and was never repeated.',
+                    ] },
+                    { h: 'What not to buy' },
+                    { lista: [
+                        'Fat burners: tiny effect, and some are dangerous.',
+                        'Loose amino acids (BCAAs): if you reach your protein, you already have them.',
+                        'Testosterone "boosters" and detox juices.',
+                    ] },
+                    { cuidado: 'Ask first if you take medication, are pregnant, underage or have kidney, heart or blood pressure problems. And buy products registered with your food authority.' },
+                    { pregunta: {
+                        q: 'You can afford only one thing. What is best if you eat little protein?', opciones: ['BCAAs', 'Eggs, legumes and yogurt', 'A fat burner'], ok: 1,
+                        por: 'Food gives you the protein and everything else. Supplements are for when that is already in place.',
+                    } },
                 ],
             },
             {

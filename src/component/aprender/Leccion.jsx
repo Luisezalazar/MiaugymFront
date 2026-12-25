@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Check, Lightbulb, TriangleAlert, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ExternalLink, Lightbulb, TriangleAlert, X } from 'lucide-react'
+import { DE_LECCION, FUENTES } from '../../contenido/fuentes'
 import { useLang } from '../../context/language'
 import { useLeidas } from './leidas'
 import { Texto } from './Texto'
@@ -140,6 +141,33 @@ const Bloque = ({ b, vivos }) => {
     return null
 }
 
+/* Los estudios y guias oficiales que respaldan la leccion, cerrados: el que quiera, los abre. */
+const Fuentes = ({ id }) => {
+    const { t, lang } = useLang()
+    const ids = DE_LECCION[id]
+    if (!ids) return null
+    return (
+        <details className="group mt-8 rounded-2xl border border-line bg-raised">
+            <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-3 p-4 font-semibold rounded-2xl">
+                {t('learn.sources')} <ChevronDown size={18} className="shrink-0 text-ink-muted transition group-open:rotate-180" />
+            </summary>
+            <ul className="px-4 pb-3">
+                {ids.map(f => {
+                    const [es, en, url] = FUENTES[f]
+                    return (
+                        <li key={f} className="border-t border-line">
+                            <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 py-3 text-sm text-accent hover:underline underline-offset-4">
+                                <span className="flex-1 min-w-0">{lang === 'es' ? es : en}</span>
+                                <ExternalLink size={15} className="shrink-0 mt-0.5" aria-label={t('learn.newTab')} />
+                            </a>
+                        </li>
+                    )
+                })}
+            </ul>
+        </details>
+    )
+}
+
 export const Leccion = ({ leccion, siguiente, base, prefijo, volver, nota, vivos = {} }) => {
     const { t } = useLang()
     const navigate = useNavigate()
@@ -163,7 +191,8 @@ export const Leccion = ({ leccion, siguiente, base, prefijo, volver, nota, vivos
                 {leccion.bloques.map((b, i) => <Bloque key={i} b={b} vivos={vivos} />)}
             </div>
 
-            {nota && <p className="mt-8 pt-4 border-t border-line text-sm text-ink-muted">{nota}</p>}
+            <Fuentes id={id} />
+            {nota && <p className="mt-6 text-sm text-ink-muted">{nota}</p>}
 
             <button type="button" onClick={seguir} className="btn btn-primary btn-lg w-full mt-6">
                 {siguiente ? <>{t('learn.next', { n: siguiente.titulo })} <ArrowRight size={18} /></>

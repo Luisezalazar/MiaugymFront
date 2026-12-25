@@ -77,12 +77,13 @@ export const DIVISIONES = {
 
 /*
   c = compuestos, a = accesorios. descanso en segundos entre series (es lo
-  que usa el temporizador de la rutina).
+  que usa el temporizador de la rutina). Menos de 60 rinde un poco menos, y
+  pasando los 90 no hay diferencia para ganar musculo (Singer y otros, 2024).
 */
 export const ESQUEMAS = {
     strength: { c: { series: 4, reps: '4-6' }, a: { series: 3, reps: '8-10' }, descanso: 150 },
     muscle: { c: { series: 4, reps: '6-10' }, a: { series: 3, reps: '10-12' }, descanso: 90 },
-    lose: { c: { series: 3, reps: '8-12' }, a: { series: 3, reps: '12-15' }, descanso: 60 },
+    lose: { c: { series: 3, reps: '8-12' }, a: { series: 3, reps: '12-15' }, descanso: 90 },
     health: { c: { series: 3, reps: '8-12' }, a: { series: 2, reps: '12-15' }, descanso: 75 },
 }
 
