@@ -4,26 +4,21 @@ import { useLang } from '../../context/language'
 import { ExerciseFrame } from '../ExerciseFrame'
 import { LastTime } from '../LastTime'
 import { EjercicioSeries } from './SetsEditor'
+import { SerieActual } from './SerieActual'
 import { seriesHechas } from './setsModel'
 
 /*
-  Registrar UN ejercicio, apenas lo terminas.
-
-  Antes el peso de cada serie se cargaba todo junto al final: una lista de
-  ocho ejercicios para recordar de memoria. Ahora aparece al completar el
-  ejercicio (o al tocar su tilde), con todas las series marcadas al peso del
-  plan: lo normal es confirmar y seguir.
+  Anotar un ejercicio mientras entrenas. `modo`:
+    'serie'     la que acabas de hacer (serie = su indice), una sola y en
+                grande. En la ultima planeada el boton cierra el ejercicio.
+    'corregir'  todas las series de un ejercicio que sigue abierto
+    'ejercicio' registrarlo entero de una
 
   Se muestra el descanso en curso: este panel tapa el cronometro y es justo
   el momento en que lo estas mirando.
 */
-/*
-  Con "+ Serie" (serie = numero de la serie recien hecha) el panel es para
-  anotar esa serie: el cursor va a su peso y el boton guarda solo la serie.
-  En la ultima planeada, el boton registra el ejercicio entero.
-*/
 export const LogExercise = ({
-    fila, registrado, ultimo, descanso, serie = null, ultimaPlaneada = false,
+    fila, modo = 'ejercicio', serie = null, registrado, ultimo, descanso,
     onChange, onGuardar, onGuardarSerie, onQuitar, onDeshacerSerie, onCerrar,
 }) => {
     const { t } = useLang()
@@ -37,8 +32,11 @@ export const LogExercise = ({
 
     if (!fila) return null
     const hechas = seriesHechas(fila)
+    const esSerie = modo === 'serie'
+    const completo = hechas >= (fila.plannedSets || 1)
+    const cierra = modo === 'ejercicio' || (esSerie && completo)
     // Lo que hace el boton grande, y tambien "Listo" en el teclado del celular.
-    const accionPrincipal = serie !== null && !ultimaPlaneada ? onGuardarSerie : onGuardar
+    const accionPrincipal = cierra ? onGuardar : onGuardarSerie
 
     return (
         <div
@@ -60,9 +58,9 @@ export const LogExercise = ({
                     <ExerciseFrame slug={fila.slug} size={48} />
                     <div className="min-w-0 flex-1">
                         <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">
-                            {serie !== null
-                                ? t('track.setOf', { n: serie, total: fila.plannedSets })
-                                : t('track.logTitle')}
+                            {esSerie
+                                ? t('track.setOf', { n: serie + 1, total: Math.max(fila.plannedSets, serie + 1) })
+                                : t(modo === 'corregir' ? 'track.fixTitle' : 'track.logTitle')}
                         </div>
                         <h2 className="text-lg font-display text-ink leading-tight truncate">{fila.name}</h2>
                         <div className="text-xs text-ink-muted mt-0.5 tabular-nums">
@@ -91,17 +89,19 @@ export const LogExercise = ({
                     </div>
                 )}
 
-                <div className="flex-1 overflow-y-auto px-5 pb-4">
-                    <p className="text-sm text-ink-muted mb-3">
-                        {serie !== null ? t('track.setHint', { n: serie }) : t('track.setsHint')}
-                    </p>
-                    <EjercicioSeries fila={fila} onChange={onChange} sinEncabezado
-                        serieActual={serie !== null ? serie - 1 : null}
-                        onEnviar={accionPrincipal} />
+                <div className="flex-1 overflow-y-auto px-5 pt-1 pb-4">
+                    {esSerie ? (
+                        <SerieActual key={serie} fila={fila} serie={serie} onChange={onChange} onEnviar={accionPrincipal} />
+                    ) : (
+                        <>
+                            {modo === 'ejercicio' && <p className="text-sm text-ink-muted mb-3">{t('track.setsHint')}</p>}
+                            <EjercicioSeries fila={fila} onChange={onChange} sinEncabezado onEnviar={accionPrincipal} />
+                        </>
+                    )}
                 </div>
 
-                <div className="px-5 py-4 border-t border-line flex items-center gap-3">
-                    {registrado && serie === null && (
+                <div className="px-5 py-4 border-t border-line flex flex-wrap items-center gap-3">
+                    {registrado && !esSerie && (
                         <button
                             type="button"
                             onClick={onQuitar}
@@ -113,7 +113,7 @@ export const LogExercise = ({
                         </button>
                     )}
                     {/* Serie sumada sin querer: no se anota. */}
-                    {serie !== null && onDeshacerSerie && (
+                    {esSerie && (
                         <button
                             type="button"
                             onClick={onDeshacerSerie}
@@ -124,26 +124,23 @@ export const LogExercise = ({
                             <Undo2 size={18} />
                         </button>
                     )}
-                    {/* Serie a mitad del ejercicio: se puede terminar antes de lo planeado. */}
-                    {serie !== null && !ultimaPlaneada && (
-                        <button
-                            type="button"
-                            onClick={onGuardar}
-                            className="btn btn-secondary btn-lg"
-                        >
-                            {t('track.finishExercise')}
-                        </button>
-                    )}
                     <button
                         type="button"
                         onClick={accionPrincipal}
                         className="btn btn-primary btn-lg flex-1"
                     >
                         <Check size={18} />
-                        {serie === null
-                            ? t('track.logSave', { n: hechas })
-                            : ultimaPlaneada ? t('track.saveAndFinish') : t('track.saveSet', { n: serie })}
+                        {modo === 'ejercicio' ? t('track.logSave', { n: hechas })
+                            : modo === 'corregir' ? t('track.saveChanges')
+                                : completo ? t('track.saveAndFinish') : t('track.saveSet', { n: serie + 1 })}
                     </button>
+                    {/* Hoy no das mas: se puede terminar antes de lo planeado. */}
+                    {!cierra && hechas > 0 && (
+                        <button type="button" onClick={onGuardar}
+                            className="w-full py-2 -mb-2 text-sm font-semibold text-ink-muted hover:text-ink transition">
+                            {t('track.finishWith', { n: hechas })}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

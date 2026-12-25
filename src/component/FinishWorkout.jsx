@@ -6,19 +6,20 @@ import { BASE_URL } from '../services/apiConfig'
 import { fechaLocal } from '../services/localDate'
 import { encolar } from '../services/outbox'
 import { ExerciseFrame } from './ExerciseFrame'
+import { partirNombre } from '../pages/home/inicio'
 import { armarCierre } from './workout/cierre'
 import { aRegistro, seriesHechas, resumenSeries } from './workout/setsModel'
 
 /*
   Cierre del entrenamiento.
 
-  El peso de cada serie ya se cargo al terminar cada ejercicio (LogExercise).
-  Aca solo queda un resumen para revisar, la nota y guardar. Los ejercicios
-  que no registraste aparecen aparte, con un boton para hacerlo ahora: no se
-  guardan si no los registras, porque inventar que los hiciste con el peso
-  del plan ensuciaba el historial.
+  `filas` es todo lo anotado, tambien los ejercicios que quedaron a medias:
+  aca queda un resumen para revisar, la nota y guardar. Los que no tienen
+  ninguna serie aparecen aparte, con un boton para anotarlos ahora: no se
+  guardan solos, porque inventar que los hiciste con el peso del plan
+  ensuciaba el historial.
 */
-export const FinishWorkout = ({ open, onClose, routine, exercises, registros, onRegistrar, startedAt, notasIniciales = '', onNotas }) => {
+export const FinishWorkout = ({ open, onClose, routine, exercises, filas, onRegistrar, startedAt, notasIniciales = '', onNotas }) => {
     const { getToken, authFetch } = useAuth()
     const { t } = useLang()
 
@@ -36,8 +37,8 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
 
     if (!open) return null
 
-    const hechos = exercises.map((e, i) => ({ e, i, fila: registros[i] })).filter(x => x.fila)
-    const pendientes = exercises.map((e, i) => ({ e, i })).filter(x => !registros[x.i])
+    const hechos = exercises.map((e, i) => ({ e, i, fila: filas[i] })).filter(x => x.fila)
+    const pendientes = exercises.map((e, i) => ({ e, i })).filter(x => !filas[x.i])
     const totalSeries = hechos.reduce((n, x) => n + seriesHechas(x.fila), 0)
 
     const cambiarNotas = (v) => { setNotas(v); onNotas?.(v) }
@@ -116,7 +117,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
                     <div className="min-w-0">
                         <h2 className="text-lg font-display text-ink">{t('track.finishTitle')}</h2>
                         <p className="text-sm text-ink-muted mt-0.5 truncate">
-                            {routine?.name} · {hechos.length}/{exercises.length} {t('track.exercisesShort')}
+                            {partirNombre(routine?.name || '')[0]} · {hechos.length}/{exercises.length} {t('track.exercisesShort')}
                             {' · '}{totalSeries} {totalSeries === 1 ? t('track.set') : t('track.sets')}
                         </p>
                     </div>
@@ -144,7 +145,7 @@ export const FinishWorkout = ({ open, onClose, routine, exercises, registros, on
                                     <button
                                         type="button"
                                         onClick={() => onRegistrar(i)}
-                                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-sunken border border-success
+                                        className="w-full flex items-center gap-3 p-3 rounded-xl bg-sunken border border-line
                                             text-left hover:border-accent transition"
                                     >
                                         <ExerciseFrame slug={fila.slug} size={36} />

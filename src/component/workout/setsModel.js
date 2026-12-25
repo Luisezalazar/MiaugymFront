@@ -125,8 +125,10 @@ export const marcarSerie = (fila, n) => {
   una serie de mas, agregada al pasarte del plan, se saca en vez de dejarla
   vacia.
 */
-export const desmarcarUltima = (fila) => {
-    const i = fila.series.map(s => s.hecha).lastIndexOf(true)
+export const desmarcarUltima = (fila) => desmarcarSerie(fila, fila.series.map(s => s.hecha).lastIndexOf(true))
+
+/** Lo mismo con una serie puntual (indice desde 0). */
+export const desmarcarSerie = (fila, i) => {
     if (i < 0) return fila
     if (i === fila.series.length - 1 && i >= Math.max(fila.plannedSets, 1)) {
         return { ...fila, series: fila.series.slice(0, -1) }
@@ -134,7 +136,23 @@ export const desmarcarUltima = (fila) => {
     return { ...fila, series: fila.series.map((s, k) => (k === i ? { ...s, hecha: false } : s)) }
 }
 
+/** Indice de la serie que sigue: la primera sin hacer, o una mas al final. */
+export const proximaSerie = (fila) => {
+    const i = fila.series.findIndex(s => !s.hecha)
+    return i < 0 ? fila.series.length : i
+}
+
 /* ---------- Armar y guardar ---------- */
+
+/*
+  Lo anotado hoy, por indice: ejercicios terminados y tambien los que quedaron
+  a medias. Hacer 2 de 3 series y terminar el entrenamiento tiene que guardar
+  esas dos: antes solo se guardaban los ejercicios cerrados y se perdian.
+*/
+export const filasDeHoy = (registros, parciales) => ({
+    ...Object.fromEntries(Object.entries(parciales).filter(([, f]) => seriesHechas(f) > 0)),
+    ...registros,
+})
 
 /* Plan "10" -> "10" para arrancar; un rango o un texto ("8-10", "al fallo") -> vacio. */
 export const repsIniciales = (repetitions) => {
@@ -172,6 +190,11 @@ export const filaDesdePlan = (ejercicio, contador = 0, ultimo = null) => {
     let peso = String(ejercicio.weight ?? '').trim()
     if (unidadUsada !== unidadPlan) {
         peso = String(ultimo.setWeights?.[0] ?? ultimo.weight ?? convertirPeso(peso, unidadPlan, unidadUsada)).trim()
+    }
+    // Plan sin peso: se propone el de la vez pasada, que es lo que se busca igualar.
+    if (!peso) {
+        const anterior = String(ultimo?.setWeights?.[0] ?? ultimo?.weight ?? '').trim()
+        if (esNumerico(anterior)) peso = anterior
     }
 
     const hechas = contador > 0 ? contador : plan

@@ -20,7 +20,7 @@ import { esNumerico, cambiarSerie, agregarSerie, cambiarUnidad, unidad, sinPeso,
   Selector kg / lb. Va por ejercicio y no por serie: es la maquina la que
   esta en libras, y todas las series se hacen en la misma.
 */
-const SelectorUnidad = ({ valor, onCambiar, etiqueta }) => (
+export const SelectorUnidad = ({ valor, onCambiar, etiqueta }) => (
     <div role="radiogroup" aria-label={etiqueta} className="inline-flex p-0.5 rounded-lg bg-raised border border-line">
         {UNIDADES.map(u => (
             <button

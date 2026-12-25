@@ -19,7 +19,7 @@ export const Footer = () => {
     const { isAuthenticated } = useAuth()
 
     return (
-        <footer className='shrink-0 bg-raised border-t border-line text-ink-muted'>
+        <footer className='shrink-0 mb-[var(--barra-descanso,0px)] bg-raised border-t border-line text-ink-muted'>
             <div className='max-w-7xl mx-auto px-4 sm:px-6 py-8'>
                 <div className='grid grid-cols-2 md:grid-cols-3 gap-8'>
                     {/* Marca */}

@@ -48,7 +48,7 @@ export const OfflineBadge = () => {
     return (
         <div
             role="status"
-            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2
+            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--barra-descanso,0px))] lg:bottom-[calc(1rem+var(--barra-descanso,0px))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-2
                 px-4 py-2.5 rounded-full bg-raised border border-line shadow-lg text-sm text-ink"
         >
             {subiendo
