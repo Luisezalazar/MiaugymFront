@@ -1,549 +1,126 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
 import { useAuth } from '../../context/auth'
-import { X } from "lucide-react"
-import { ArrowRight, Check, Edit, Images, Pencil, Plus, Scale, Target, Trash2 } from "lucide-react"
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
-import { ProgressChart } from '../../component/ProgressChart'
-import { pesoNumero, conComa, notaVisible } from '../../services/peso'
+import { fechaLocal } from '../../services/localDate'
+import { AnotarHoy } from './AnotarHoy'
+import { Evolucion } from './Evolucion'
+import { Fotos } from './Fotos'
+import { PesoActual } from './PesoActual'
+import { Registro } from './Registro'
+import { cambiosDe, fechaCorta, fotosDe, ordenar, puntosDe } from './registros'
+
+// La misma forma que lo que va a aparecer: la pantalla no salta al cargar.
+const Cargando = ({ texto }) => (
+    <div role="status" className="animate-pulse motion-reduce:animate-none">
+        <span className="sr-only">{texto}</span>
+        <div className="grid lg:grid-cols-5 gap-3 lg:gap-5">
+            <div className="lg:col-span-3 h-64 rounded-3xl bg-raised" />
+            <div className="lg:col-span-2 h-56 lg:h-64 rounded-3xl bg-raised" />
+        </div>
+        <div className="h-64 mt-8 rounded-2xl bg-raised" />
+    </div>
+)
 
 export const WeightGoal = () => {
-  const [goal, setGoal] = useState([])
-  const { user, getToken } = useAuth()
-  const { t, lang } = useLang()
-  const [loading, setLoading] = useState(false)
+    const { authFetch } = useAuth()
+    const { t, lang } = useLang()
+    const [goals, setGoals] = useState(null)
+    const [meta, setMeta] = useState(null)
+    const [error, setError] = useState(false)
+    const [mostrar, setMostrar] = useState(8)
 
-  // Modal single image
-  const [selectedImages, setSelectedImages] = useState([])
-  const [currentIndex, setCurrentIndex] = useState(0)
-  const [isOpen, setIsOpen] = useState(false)
+    const cargar = useCallback(async () => {
+        setError(false)
+        const leer = async (ruta) => {
+            const r = await authFetch(`${BASE_URL}${ruta}`)
+            if (!r.ok) throw new Error(`${ruta}: HTTP ${r.status}`)
+            return r.json()
+        }
+        try {
+            const [lista, objetivo] = await Promise.all([leer('/goals/getPersonGoals'), leer('/goals/getTarget')])
+            setGoals(lista)
+            setMeta(objetivo.targetWeight ?? null)
+        } catch (err) {
+            console.error('Error cargando el peso:', err)
+            setError(true)
+        }
+    }, [authFetch])
+    useEffect(() => { cargar() }, [cargar])
 
-  // Comparison modal
-  const [selectedCompareImages, setSelectedCompareImages] = useState([])
+    const registros = useMemo(() => ordenar(goals || []), [goals])
+    const cambios = useMemo(() => cambiosDe(registros), [registros])
+    const puntos = useMemo(() => puntosDe(registros), [registros])
+    const fotos = useMemo(() => fotosDe(registros), [registros])
 
-  // Mobile touch state
-  const [touchStartX, setTouchStartX] = useState(null)
-  const [touchEndX, setTouchEndX] = useState(null)
+    const conPeso = registros.filter(r => r.kg)
+    const ultimo = conPeso[0]
+    const hoy = fechaLocal()
 
+    const guardado = (g) => setGoals(prev => [g, ...prev.filter(x => x.id !== g.id)])
 
-  // Fetch goals
-  const fetchGoals = async () => {
-    const token = await getToken()
-    if (!user || !token) return
-
-    try {
-      setLoading(true)
-      const response = await fetch(`${BASE_URL}/goals/getPersonGoals`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setGoal(data || [])
-      } else setGoal([])
-    } catch (error) {
-      console.error('Error fetching user goals:', error)
-      setGoal([])
-    } finally {
-      setLoading(false)
+    /* Devuelve el mensaje de error, o nada si se borro. */
+    const borrar = async (id) => {
+        try {
+            const r = await authFetch(`${BASE_URL}/goals/deleteGoal/${id}`, { method: 'DELETE' })
+            if (!r.ok) return t('goal.errDelete')
+            setGoals(prev => prev.filter(g => g.id !== id))
+        } catch {
+            return t('goal.errNetwork')
+        }
     }
-  }
 
-  //DeleteGoal
-  const handleDeleteGoal = async (goalId) => {
-    if (!window.confirm(t('goal.confirmDelete'))) return
-    const token = await getToken()
-    try {
-      const res = await fetch(`${BASE_URL}/goals/deleteGoal/${goalId}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-      })
-      if (res.ok) {
-        setGoal(prev => prev.filter(g => g.id !== goalId))
-        console.log("Goal deleted")
-      }
-    } catch (error) {
-      console.error("Error deleting goal:", error)
+    // El cambio es bueno si te acerca a la meta, sea bajar o subir.
+    const acerca = (r) => {
+        const antes = r.kg - cambios.get(r.id)
+        return Boolean(meta) && Math.abs(r.kg - meta) < Math.abs(antes - meta)
     }
-  }
 
-  /* ---------- Meta de peso: se pone una vez, no en cada registro ---------- */
-  const [meta, setMeta] = useState(null)
-  const [editandoMeta, setEditandoMeta] = useState(false)
-  const [metaTexto, setMetaTexto] = useState('')
-  const [errorMeta, setErrorMeta] = useState('')
+    return (
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-10">
+            <h1 className="font-display text-3xl sm:text-4xl leading-tight mb-4 sm:mb-6">{t('nav.weight')}</h1>
 
-  const fetchMeta = async () => {
-    const token = await getToken()
-    if (!user || !token) return
-    try {
-      const r = await fetch(`${BASE_URL}/goals/getTarget`, { headers: { Authorization: `Bearer ${token}` } })
-      if (r.ok) setMeta((await r.json()).targetWeight ?? null)
-    } catch (error) {
-      console.error('Error fetching target weight:', error)
-    }
-  }
-
-  const guardarMeta = async (e) => {
-    e.preventDefault()
-    const token = await getToken()
-    if (!token) return
-    setErrorMeta('')
-    try {
-      const r = await fetch(`${BASE_URL}/goals/setTarget`, {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetWeight: metaTexto.trim() }),
-      })
-      if (!r.ok) { setErrorMeta(t('goal.errWeight')); return }
-      setMeta((await r.json()).targetWeight ?? null)
-      setEditandoMeta(false)
-    } catch {
-      setErrorMeta(t('goal.errNetwork'))
-    }
-  }
-
-  const abrirMeta = () => {
-    setMetaTexto(meta ? conComa(meta) : '')
-    setErrorMeta('')
-    setEditandoMeta(true)
-  }
-
-  useEffect(() => {
-    fetchGoals()
-    fetchMeta()
-  }, [user])
-
-
-  // Single image modal
-  const openModal = (images, index) => {
-    setSelectedImages(images)
-    setCurrentIndex(index)
-    setIsOpen(true)
-  }
-
-  const closeModal = () => {
-    setIsOpen(false)
-    setSelectedImages([])
-    setCurrentIndex(0)
-    setTouchStartX(null)
-    setTouchEndX(null)
-    // Antes tambien vaciaba la seleccion del comparador: marcabas una foto,
-    // abrias otra para verla grande, cerrabas, y la marca desaparecia.
-  }
-
-  const nextImage = (e) => {
-    if (e) e.stopPropagation()
-    if (!selectedImages || selectedImages.length === 0) return
-    setCurrentIndex((prev) => (prev + 1) % selectedImages.length)
-  }
-
-  const prevImage = (e) => {
-    if (e) e.stopPropagation()
-    if (!selectedImages || selectedImages.length === 0) return
-    setCurrentIndex((prev) =>
-      prev === 0 ? selectedImages.length - 1 : prev - 1
-    )
-  }
-
-  const handleTouchStart = (e) => setTouchStartX(e.touches[0].clientX)
-  const handleTouchMove = (e) => setTouchEndX(e.touches[0].clientX)
-  const handleTouchEnd = () => {
-    if (touchStartX === null || touchEndX === null) return
-    const delta = touchStartX - touchEndX
-    const threshold = 50
-    if (delta > threshold) setCurrentIndex((prev) => (prev + 1) % selectedImages.length)
-    else if (delta < -threshold) setCurrentIndex((prev) => (prev === 0 ? selectedImages.length - 1 : prev - 1))
-    setTouchStartX(null)
-    setTouchEndX(null)
-  }
-
-
-  /*
-    Seleccion para comparar. Se guarda junto con la fecha y el peso del
-    registro: antes la comparacion mostraba dos fotos sueltas y no habia forma
-    de saber cual era el antes y cual el despues.
-  */
-  const toggleCompareImage = (img, registro) => {
-    setSelectedCompareImages((prev) => {
-      if (prev.find((i) => i.id === img.id)) {
-        return prev.filter((i) => i.id !== img.id)
-      } else if (prev.length < 2) {
-        return [...prev, { ...img, goalId: registro.id, date: registro.date, weight: registro.weight }]
-      } else {
-        return prev
-      }
-    })
-  }
-
-  // Siempre en orden cronologico, sin importar cual se toco primero.
-  const comparacion = useMemo(() => {
-    if (selectedCompareImages.length !== 2) return null
-    const [antes, despues] = [...selectedCompareImages]
-      .sort((a, b) => new Date(a.date) - new Date(b.date))
-    const mismoRegistro = antes.goalId === despues.goalId
-    const pesoA = Number(String(antes.weight).replace(',', '.'))
-    const pesoB = Number(String(despues.weight).replace(',', '.'))
-    const delta = Number.isFinite(pesoA) && Number.isFinite(pesoB)
-      ? Math.round((pesoB - pesoA) * 10) / 10
-      : null
-    const dias = Math.round((new Date(despues.date) - new Date(antes.date)) / 86400000)
-    return { antes, despues, mismoRegistro, delta, dias }
-  }, [selectedCompareImages])
-
-  const cerrarComparacion = () => setSelectedCompareImages([])
-
-  // Escape cierra lo que este abierto.
-  useEffect(() => {
-    if (!isOpen && !comparacion) return
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return
-      if (comparacion) cerrarComparacion()
-      else closeModal()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [isOpen, comparacion])
-
-  const fechaLarga = (iso) => new Date(iso).toLocaleDateString(
-    lang === 'es' ? 'es-AR' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })
-
-  const hasImages = goal.some((g) => g.images?.length)
-
-  // Del registro mas reciente al mas viejo; el grafico los ordena solo.
-  const pesoDe = (g) => g.weightKg ?? pesoNumero(g.weight)
-  const actual = goal.length ? pesoDe([...goal].sort((a, b) => new Date(b.date) - new Date(a.date))[0]) : null
-  // De viejo a nuevo por fecha y hora: dos registros del mismo dia no se invierten.
-  const puntos = [...goal]
-    .sort((a, b) => new Date(a.date) - new Date(b.date))
-    .map(g => ({ localDate: new Date(g.date).toLocaleDateString('en-CA'), weight: pesoDe(g), unit: 'kg' }))
-    .filter(p => p.weight)
-  const falta = actual && meta ? Math.round((actual - meta) * 10) / 10 : null
-
-  return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-
-      {/* Encabezado */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-display">{t('goal.title')}</h1>
-          {goal.length > 0 && (
-            <p className="text-sm text-ink-muted mt-1">
-              {goal.length} {goal.length === 1 ? t('goal.record') : t('goal.records')}
-            </p>
-          )}
-        </div>
-
-        <Link to="/createGoal"
-          className="btn btn-primary shrink-0">
-          <Plus size={18} />
-          {t('goal.create')}
-        </Link>
-      </div>
-
-      {/* Meta y progreso: cuanto pesas, a cuanto queres llegar y cuanto falta */}
-      {!loading && (
-        <section className="bg-raised border border-line rounded-xl p-4 mb-5">
-          {editandoMeta ? (
-            <form onSubmit={guardarMeta} className="flex flex-wrap items-end gap-2">
-              <label className="flex-1 min-w-[10rem]">
-                <span className="block text-sm font-medium text-ink mb-1.5">{t('goal.targetLabel')}</span>
-                <div className="relative">
-                  <input
-                    type="text" inputMode="decimal" autoFocus
-                    value={metaTexto} onChange={(e) => setMetaTexto(e.target.value)}
-                    placeholder="75"
-                    className="campo w-full pl-3 pr-10 tabular-nums"
-                  />
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-faint pointer-events-none">kg</span>
+            {error ? (
+                <div className="rounded-3xl bg-raised border border-line p-5 sm:p-7">
+                    <h2 className="font-display text-2xl">{t('goal.loadError')}</h2>
+                    <p className="text-ink-muted mt-1.5 mb-5">{t('home.errorText')}</p>
+                    <button type="button" onClick={cargar} className="btn btn-primary"><RotateCcw size={18} /> {t('home.retry')}</button>
                 </div>
-              </label>
-              <button type="submit" className="btn btn-primary btn-sm">
-                <Check size={16} /> {t('goal.saveTarget')}
-              </button>
-              <button type="button" onClick={() => setEditandoMeta(false)} className="btn btn-secondary btn-sm">
-                {t('goal.cancel')}
-              </button>
-              {errorMeta && <p role="alert" className="w-full text-sm text-danger">{errorMeta}</p>}
-            </form>
-          ) : meta ? (
-            <div className="flex items-start justify-between gap-3">
-              <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint">{t('goal.current')}</div>
-                  <div className="text-2xl font-display">{actual ? `${conComa(actual)} kg` : '—'}</div>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold uppercase tracking-wider text-ink-faint flex items-center gap-1">
-                    <Target size={12} /> {t('goal.target')}
-                  </div>
-                  <div className="text-2xl font-display text-success">{conComa(meta)} kg</div>
-                </div>
-                {falta !== null && (
-                  <p className="col-span-2 text-sm text-ink-muted mt-1">
-                    {Math.abs(falta) < 0.1
-                      ? t('goal.reached')
-                      : t(falta > 0 ? 'goal.toLose' : 'goal.toGain', { kg: conComa(Math.abs(falta)) })}
-                  </p>
-                )}
-              </div>
-              <button onClick={abrirMeta} aria-label={t('goal.editTarget')} title={t('goal.editTarget')}
-                className="btn btn-secondary btn-icon btn-sm shrink-0">
-                <Pencil size={16} />
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-full bg-sunken text-ink-muted"><Target size={18} /></div>
-                <div>
-                  <div className="font-semibold text-ink">{t('goal.noTargetTitle')}</div>
-                  <div className="text-sm text-ink-muted">{t('goal.noTargetText')}</div>
-                </div>
-              </div>
-              <button onClick={abrirMeta} className="btn btn-primary btn-sm">
-                {t('goal.setTarget')}
-              </button>
-            </div>
-          )}
+            ) : !goals ? <Cargando texto={t('auth.loading')} /> : (
+                <>
+                    <div className="grid lg:grid-cols-5 gap-3 lg:gap-5">
+                        <div className="lg:col-span-3 grid">
+                            <PesoActual inicial={conPeso.at(-1)?.kg} ultimo={ultimo} cambio={cambios.get(ultimo?.id)} meta={meta} onMeta={setMeta}
+                                fecha={ultimo && (ultimo.dia === hoy ? t('goal.today') : fechaCorta(ultimo.dia, lang))} />
+                        </div>
+                        <div className="lg:col-span-2 grid">
+                            {/* La clave cambia con el ultimo registro: el campo arranca siempre en tu peso actual. */}
+                            <AnotarHoy key={`${ultimo?.id}-${ultimo?.kg}`} ultimo={ultimo}
+                                deHoy={ultimo?.dia === hoy ? ultimo : null} onGuardado={guardado} />
+                        </div>
+                    </div>
 
-          {goal.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-line">
-              <ProgressChart datos={puntos} meta={meta} vacio={t('goal.chartEmpty')} />
-            </div>
-          )}
-        </section>
-      )}
+                    {puntos.length > 0 && <Evolucion puntos={puntos} meta={meta} />}
+                    {fotos.length > 0 && <Fotos fotos={fotos} />}
 
-      {/* La ayuda de comparacion solo aparece si hay imagenes que comparar */}
-      {hasImages && (
-        <p className="text-sm text-ink-muted mb-5 flex items-center gap-2">
-          <Images size={16} className="shrink-0" />
-          {t('goal.compareHint')}
-        </p>
-      )}
-
-      {/* Registros: tarjetas en vez de tabla, sin scroll horizontal en mobile */}
-      {loading ? (
-        /* Esqueletos con la forma de las tarjetas reales: la pagina no salta al cargar */
-        <ul className="space-y-3">
-          {[0, 1].map((i) => (
-            <li key={i} className="bg-raised border border-line rounded-xl p-4 animate-pulse">
-              <div className="flex items-start justify-between gap-4">
-                <div className="w-full">
-                  <div className="h-3 w-20 bg-sunken rounded mb-2" />
-                  <div className="h-5 w-40 bg-sunken rounded" />
-                </div>
-                <div className="h-9 w-24 bg-sunken rounded shrink-0" />
-              </div>
-            </li>
-          ))}
-        </ul>
-      ) : goal.length > 0 ? (
-        <ul className="space-y-3">
-          {goal.map((g) => (
-            <li key={g.id} className="bg-raised border border-line rounded-xl p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="text-xs text-ink-faint">
-                    {fechaLarga(g.date)}
-                  </div>
-                  {notaVisible(g.objective) && (
-                    <p className="text-ink mt-0.5 break-words">{notaVisible(g.objective)}</p>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  <div className="text-right">
-                    <div className="text-2xl font-display leading-none">{pesoDe(g) ? conComa(pesoDe(g)) : g.weight}</div>
-                    <div className="text-xs text-ink-faint mt-0.5">kg</div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <Link to={`/editGoal/${g.id}`}
-                      aria-label={t('goal.editRecord')}
-                      className="btn btn-secondary btn-icon btn-sm">
-                      <Edit size={18} />
-                    </Link>
-                    <button
-                      aria-label={t('goal.deleteRecord')}
-                      className="btn btn-secondary btn-icon btn-sm hover:text-danger hover:border-danger hover:bg-danger-soft"
-                      onClick={() => handleDeleteGoal(g.id)}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {g.images?.length ? (
-                <div className="flex gap-2 flex-wrap mt-4 pt-4 border-t border-line">
-                  {g.images.map((img, index) => {
-                    const picked = Boolean(selectedCompareImages.find(i => i.id === img.id))
-                    return (
-                      <div key={img.id} className="relative">
-                        <img
-                          src={img.url}
-                          alt="Goal"
-                          className={`w-20 h-20 object-cover rounded-lg cursor-pointer transition
-                            ${picked ? 'ring-2 ring-accent ring-offset-2 ring-offset-raised' : 'hover:opacity-80'}`}
-                          onClick={() => openModal(g.images, index)}
-                        />
-                        <input
-                          type="checkbox"
-                          aria-label={t('goal.selectCompare')}
-                          className="absolute top-1.5 left-1.5 w-4 h-4 cursor-pointer accent-current text-accent"
-                          checked={picked}
-                          onChange={() => toggleCompareImage(img, g)}
-                        />
-                      </div>
-                    )
-                  })}
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="flex flex-col items-center text-center py-16 px-6
-          border border-dashed border-line rounded-xl">
-          <div className="p-3 rounded-full bg-sunken text-ink-muted mb-4">
-            <Scale size={28} />
-          </div>
-          <h2 className="text-lg font-display text-ink">{t('goal.emptyTitle')}</h2>
-          <p className="text-sm text-ink-muted mt-1.5 max-w-sm">
-            {t('goal.emptyText')}
-          </p>
-          <Link to="/createGoal"
-            className="btn btn-primary mt-6">
-            <Plus size={18} />
-            {t('goal.create')}
-          </Link>
-        </div>
-      )}
-
-      {/* Single Image Modal */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
-          onClick={closeModal}
-        >
-          {selectedImages.length > 1 && (
-            <button
-              aria-label={t('goal.prevImage')}
-              className="absolute left-3 top-1/2 transform -translate-y-1/2 text-white text-3xl sm:text-5xl font-bold p-3 bg-black/40 rounded-full"
-              onClick={(e) => { e.stopPropagation(); prevImage(e) }}
-            >
-              ‹
-            </button>
-          )}
-          {selectedImages.length > 1 && (
-            <button
-              aria-label={t('goal.nextImage')}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-white text-3xl sm:text-5xl font-bold p-3 bg-black/40 rounded-full"
-              onClick={(e) => { e.stopPropagation(); nextImage(e) }}
-            >
-              ›
-            </button>
-          )}
-          <div
-            className="max-w-[95vw] max-h-[80vh] flex items-center justify-center"
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={(e) => { e.stopPropagation(); handleTouchEnd(e) }}
-            style={{ touchAction: 'pan-y pinch-zoom' }}
-          >
-            <img
-              src={selectedImages[currentIndex]?.url}
-              alt="Full view"
-              className="max-w-full max-h-full rounded-lg shadow-lg object-contain"
-              onClick={(e) => e.stopPropagation()}
-            />
-          </div>
-          <button
-            aria-label={t('catalog.close')}
-            className="absolute top-4 right-4 text-white bg-black/40 rounded-full p-2"
-            onClick={(e) => { e.stopPropagation(); closeModal() }}
-          >
-            <X size={40} />
-          </button>
-        </div>
-      )}
-
-
-      {/* Comparacion: antes y despues, con fecha, peso y diferencia */}
-      {comparacion && (
-        <div
-          className="fixed inset-0 bg-black/90 backdrop-blur-sm z-50 overflow-y-auto"
-          onClick={cerrarComparacion}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('goal.comparing')}
-        >
-          <div className="min-h-full flex flex-col items-center justify-center p-4 sm:p-8"
-            onClick={(e) => e.stopPropagation()}>
-
-            <div className="w-full max-w-4xl flex items-center justify-between gap-4 mb-4">
-              <h2 className="text-white text-xl sm:text-2xl font-display">{t('goal.comparing')}</h2>
-              <button
-                aria-label={t('catalog.close')}
-                className="text-white bg-white/10 hover:bg-white/20 rounded-full p-2 transition"
-                onClick={cerrarComparacion}
-              >
-                <X size={24} />
-              </button>
-            </div>
-
-            {/* Dos columnas siempre, tambien en el celular: compararlas
-                una debajo de la otra obliga a scrollear entre ambas. */}
-            <div className="w-full max-w-4xl grid grid-cols-2 gap-3 sm:gap-6">
-              {[comparacion.antes, comparacion.despues].map((img, i) => (
-                <figure key={img.id} className="min-w-0">
-                  {/* object-contain: object-cover recortaba la foto, y en una
-                      foto de progreso lo recortado es justo el cuerpo. */}
-                  <div className="aspect-[3/4] bg-white/5 rounded-xl overflow-hidden">
-                    <img src={img.url} alt="" className="w-full h-full object-contain" />
-                  </div>
-                  <figcaption className="mt-2.5 text-white">
-                    {!comparacion.mismoRegistro && (
-                      <div className="text-xs font-semibold uppercase tracking-wider text-white/60">
-                        {i === 0 ? t('goal.before') : t('goal.after')}
-                      </div>
+                    {registros.length > 0 && (
+                        <section className="mt-8">
+                            <h2 className="font-display text-lg mb-3">{t('goal.history')}</h2>
+                            <ul className="space-y-2">
+                                {registros.slice(0, mostrar).map(r => (
+                                    <Registro key={r.id} registro={r} cambio={cambios.get(r.id)} acerca={acerca(r)} onBorrar={borrar} />
+                                ))}
+                            </ul>
+                            {registros.length > mostrar && (
+                                <button type="button" onClick={() => setMostrar(v => v + 10)} className="btn btn-secondary mt-3 w-full">
+                                    {t('track.showMore')}
+                                </button>
+                            )}
+                        </section>
                     )}
-                    <div className="text-xl sm:text-2xl font-display mt-0.5">{img.weight} kg</div>
-                    <div className="text-xs sm:text-sm text-white/70">{fechaLarga(img.date)}</div>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-
-            {/* La diferencia es el dato que la comparacion viene a mostrar */}
-            {!comparacion.mismoRegistro && comparacion.delta !== null && (
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2.5
-                rounded-2xl bg-white/10 text-white text-sm">
-                <span className="tabular-nums">{comparacion.antes.weight} kg</span>
-                <ArrowRight size={16} className="text-white/60" />
-                <span className="tabular-nums">{comparacion.despues.weight} kg</span>
-                <span className="w-px h-4 bg-white/20" />
-                <span className="font-semibold tabular-nums">
-                  {comparacion.delta > 0 ? '+' : ''}
-                  {comparacion.delta.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US')} kg
-                </span>
-                <span className="text-white/60">
-                  {t('goal.inDays').replace('{n}', comparacion.dias)}
-                </span>
-              </div>
+                </>
             )}
-          </div>
         </div>
-      )}
-    </div>
-  )
+    )
 }

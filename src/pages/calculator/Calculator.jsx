@@ -4,19 +4,19 @@ import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { PortadaNutricion } from '../../component/PortadaNutricion'
 import { calcularCalorias, validar, LIMITES } from '../../services/calories'
-import { conComa } from '../../services/peso'
+import { pesoEditable } from '../../services/peso'
 
 const SEXOS = ['male', 'female']
 const ACTIVIDADES = ['sedentary', 'light', 'moderate', 'intense', 'veryIntense']
 
 export const Calculator = () => {
-    const { t } = useLang()
+    const { t, lang } = useLang()
     const { perfil } = useAuth()
 
     // El peso ya esta anotado en la pantalla Peso: no hace falta pedirlo de nuevo.
     const [datos, setDatos] = useState(() => ({
         gender: '', age: '', height: '', activity: '',
-        weight: perfil?.currentWeight ? conComa(perfil.currentWeight) : '',
+        weight: pesoEditable(perfil?.currentWeight, lang),
     }))
     const [errores, setErrores] = useState({})
     const [result, setResult] = useState(null)

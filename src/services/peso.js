@@ -8,7 +8,14 @@ export const pesoNumero = (valor) => {
     return Number.isFinite(n) && n > 0 ? n : null
 }
 
-export const conComa = (n) => String(Math.round(n * 10) / 10).replace('.', ',')
+/** Para mostrar: un decimal, con coma en español y punto en ingles. */
+export const pesoTexto = (n, lang) => {
+    const texto = String(Math.round(n * 10) / 10)
+    return lang === 'es' ? texto.replace('.', ',') : texto
+}
+
+/** Para un campo que se edita: sin redondear, asi guardar no cambia el peso. */
+export const pesoEditable = (n, lang) => (n ? String(n).replace('.', lang === 'es' ? ',' : '.') : '')
 
 /*
   Antes cada registro pedia un "objetivo" y casi siempre era la meta repetida

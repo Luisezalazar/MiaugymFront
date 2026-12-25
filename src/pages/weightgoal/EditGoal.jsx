@@ -1,213 +1,52 @@
-import React, { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import React, { useCallback, useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { RotateCcw } from 'lucide-react'
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
-import { FilePicker } from '../../component/FilePicker'
-import { notaVisible } from '../../services/peso'
-import { validarFotos, mensajeDeError } from '../../services/goalPhotos'
+import { fechaLocal } from '../../services/localDate'
+import { FormRegistro } from './FormRegistro'
+import { fechaCorta } from './registros'
 
 export const EditGoal = () => {
     const { id } = useParams()
-    const { user, getToken } = useAuth()
-    const navigate = useNavigate()
+    const { authFetch } = useAuth()
+    const { t, lang } = useLang()
+    const [registro, setRegistro] = useState(null)
+    const [error, setError] = useState(null)   // 'red' | 'noExiste'
 
-    const [weight, setWeight] = useState("")
-    const [objective, setObjective] = useState("")
-    const [images, setImages] = useState([])
-    const [imagePreviews, setImagePreviews] = useState([])
-    const [existingImages, setExistingImages] = useState([])
-    const [imagesToDelete, setImagesToDelete] = useState([])
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState('')
-    const { t } = useLang()
-
-    // Cargar la meta
-    const fetchGoal = async () => {
-        if (!user || !id) return
+    // Si no se pudo cargar no se muestra el formulario: vacio, guardarlo
+    // pisaria la nota.
+    const cargar = useCallback(async () => {
+        setError(null)
+        setRegistro(null)
         try {
-            const token = await getToken()
-            if (!token) return
-
-            const res = await fetch(`${BASE_URL}/goals/getGoal/${id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            })
-
-            if (!res.ok) throw new Error("Error fetching goal")
-            const data = await res.json()
-            setWeight(data.weight)
-            // Una meta vieja ("75") ya quedo guardada como meta: no se repite como nota.
-            setObjective(notaVisible(data.objective))
-            setExistingImages(data.images || [])
-        } catch (error) {
-            console.error("Error loading goal:", error)
-        }
-    }
-
-    useEffect(() => {
-        fetchGoal()
-    }, [id, user])
-
-    useEffect(() => {
-        return () => {
-            imagePreviews.forEach(preview => URL.revokeObjectURL(preview.url))
-        }
-    }, [imagePreviews])
-
-    const handleFileChange = (e) => {
-        const files = Array.from(e.target.files)
-        e.target.value = ''
-        // El limite de 5 es por envio: cuenta solo las fotos nuevas.
-        const problema = validarFotos([...images, ...files])
-        if (problema) { setError(mensajeDeError(problema, t)); return }
-        setError('')
-        setImages(prev => [...prev, ...files])
-        const previews = files.map(file => ({ file, url: URL.createObjectURL(file), id: Date.now() + Math.random() }))
-        setImagePreviews(prev => [...prev, ...previews])
-    }
-
-    const removeExistingImage = (index) => {
-        const image = existingImages[index]
-        setImagesToDelete(prev => [...prev, image.id])
-        setExistingImages(prev => prev.filter((_, i) => i !== index))
-    }
-
-    const removeNewImage = (index) => {
-        const image = imagePreviews[index]
-        URL.revokeObjectURL(image.url)
-        setImagePreviews(prev => prev.filter((_, i) => i !== index))
-        setImages(prev => prev.filter((_, i) => i !== index))
-    }
-
-    // Drag & drop 
-    const handleDragStart = (e, index) => e.dataTransfer.setData("text/plain", index.toString())
-    const handleDragOver = (e) => e.preventDefault()
-    const handleDrop = (e, dropIndex) => {
-        e.preventDefault()
-        const dragIndex = parseInt(e.dataTransfer.getData("text/plain"))
-        const newPreviews = [...imagePreviews]
-        const newFiles = [...images]
-        const draggedPreview = newPreviews[dragIndex]
-        const draggedFile = newFiles[dragIndex]
-        newPreviews.splice(dragIndex, 1)
-        newPreviews.splice(dropIndex, 0, draggedPreview)
-        newFiles.splice(dragIndex, 1)
-        newFiles.splice(dropIndex, 0, draggedFile)
-        setImagePreviews(newPreviews)
-        setImages(newFiles)
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        // Se valida ANTES de prender el loading: antes estos return dejaban
-        // el boton trabado en "Guardando..." para siempre.
-        if (!user || !id) return
-        const token = await getToken()
-        if (!token) return
-
-        setError('')
-        setLoading(true)
-        try {
-
-            const formData = new FormData()
-            formData.append("weight", weight)
-            formData.append("objective", objective)
-            if (imagesToDelete.length > 0) formData.append("imagesToDelete", JSON.stringify(imagesToDelete))
-            images.forEach(img => formData.append("images", img))
-
-            const res = await fetch(`${BASE_URL}/goals/updateGoal/${id}`, {
-                method: "PUT",
-                headers: { Authorization: `Bearer ${token}` },
-                body: formData
-            })
-
-            const data = await res.json().catch(() => ({}))
-            if (!res.ok) {
-                setError(mensajeDeError(data.code, t))
-                return
-            }
-            navigate("/goal")
+            const r = await authFetch(`${BASE_URL}/goals/getGoal/${id}`)
+            if (r.status === 404) { setError('noExiste'); return }
+            if (!r.ok) throw new Error(`HTTP ${r.status}`)
+            setRegistro(await r.json())
         } catch (err) {
-            console.error("Error updating goal:", err)
-            setError(t('goal.errNetwork'))
-        } finally {
-            setLoading(false)
+            console.error('Error cargando el registro:', err)
+            setError('red')
         }
-    }
+    }, [authFetch, id])
+    useEffect(() => { cargar() }, [cargar])
 
     return (
-        <div className='px-6 py-8'>
-            <form onSubmit={handleSubmit} className='max-w-4xl mx-auto p-6 bg-raised rounded-lg shadow-lg'>
-                {/* Antes los errores solo iban a la consola: si el back
-                    rechazaba, el boton se apagaba y no pasaba nada. */}
-                {error && (
-                    <div role="alert" className='mb-4 p-3 rounded-lg bg-danger-soft border border-danger text-danger text-sm'>
-                        {error}
-                    </div>
-                )}
-
-                <h1 className='text-center text-2xl font-display mb-6'>{t('goal.editTitle')}</h1>
-                {/* Weight */}
-                <div className="mb-4">
-                    <label className="block font-semibold mb-2 text-ink">{t('goal.weight')}</label>
-                    {/* Solo el numero: con eso se arma el grafico y el "te faltan". */}
-                    <div className='relative'>
-                        <input type="text" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)}
-                            pattern="\d{2,3}([.,]\d{1,2})?" title={t('goal.errWeight')}
-                            className='campo w-full pl-3 pr-10 tabular-nums'
-                            placeholder='78,5' required
-                        />
-                        <span className='absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-faint pointer-events-none'>kg</span>
+        <div className="max-w-xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-10">
+            <h1 className="font-display text-3xl sm:text-4xl leading-tight">{t('goal.editTitle')}</h1>
+            <p className="text-ink-muted mt-1 mb-6 min-h-6">{registro && fechaCorta(fechaLocal(new Date(registro.date)), lang)}</p>
+            {error ? (
+                <div className="rounded-3xl bg-raised border border-line p-5 sm:p-7">
+                    <h2 className="font-display text-2xl mb-5">{t(error === 'red' ? 'goal.loadError' : 'goal.notFound')}</h2>
+                    <div className="flex flex-wrap gap-2">
+                        {error === 'red' && <button type="button" onClick={cargar} className="btn btn-primary"><RotateCcw size={18} /> {t('home.retry')}</button>}
+                        <Link to="/goal" className="btn btn-secondary">{t('goal.backToWeight')}</Link>
                     </div>
                 </div>
-                {/* Objective */}
-                <div className="mb-4">
-                    <label className="block font-semibold mb-2 text-ink">
-                        {t('goal.note')} <span className='font-normal text-ink-faint'>{t('goal.optional')}</span>
-                    </label>
-                    <input type="text" value={objective} onChange={(e) => setObjective(e.target.value)} maxLength={300}
-                        className='campo w-full'
-                        placeholder={t('goal.notePlaceholder')}
-                    />
-                </div>
-                {/* Existing images */}
-                <div className="mb-4">
-                    <label className="block font-semibold mb-2 text-ink">{t('goal.existingImages')}</label>
-                    <div className="flex flex-wrap gap-2 mb-2">
-                        {existingImages.map((img, idx) => (
-                            <div key={img.id} className="relative">
-                                <img src={img.url} alt={`Goal ${idx}`} className="w-36 h-36 object-cover rounded-lg" />
-                                <button type="button" onClick={() => removeExistingImage(idx)}
-                                    className="absolute top-1 right-1 bg-red-600 text-white hover:bg-red-700 rounded-full w-6 h-6 flex items-center justify-center text-sm">
-                                    ×
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-                {/* New image previews */}
-                <div className="mb-4">
-                    <label className="block font-semibold mb-2 text-ink">{t('goal.newImages')}</label>
-                    <div className="flex flex-wrap gap-2 mb-2">
-                        {imagePreviews.map((preview, idx) => (
-                            <div key={preview.id} className="relative" draggable onDragStart={(e) => handleDragStart(e, idx)} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, idx)}>
-                                <img src={preview.url} alt={`New ${idx}`} className="w-36 h-36 object-cover rounded-lg" />
-                                <button type="button" onClick={() => removeNewImage(idx)}
-                                    className="absolute top-1 right-1 bg-red-600 text-white hover:bg-red-700 rounded-full w-6 h-6 flex items-center justify-center text-sm">
-                                    ×
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                    <FilePicker onChange={handleFileChange} cantidad={imagePreviews.length} />
-                </div>
-                {/* Save button */}
-                <div className="mt-6 text-right">
-                    <button type='submit' className='btn btn-primary w-full mt-2' disabled={loading}>
-                        {loading ? t('goal.updating') : t('goal.save')}
-                    </button>
-                </div>
-            </form>
+            ) : registro ? <FormRegistro key={registro.id} registro={registro} /> : (
+                <div role="status" className="h-80 rounded-2xl bg-raised animate-pulse motion-reduce:animate-none"><span className="sr-only">{t('auth.loading')}</span></div>
+            )}
         </div>
     )
 }

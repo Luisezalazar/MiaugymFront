@@ -7,7 +7,7 @@ import {
 import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
-import { conComa, pesoNumero } from '../../services/peso'
+import { pesoEditable, pesoNumero, pesoTexto } from '../../services/peso'
 import {
     armarPlan, DIAS_SUGERIDOS, DIVISIONES, esquemaPara, NIVELES, OBJETIVOS, SEMANA,
 } from '../../services/planEntrenamiento'
@@ -61,8 +61,8 @@ export const Onboarding = () => {
     const [dias, setDias] = useState(perfil?.trainingDays ?? null)
     const [diasFijos, setDiasFijos] = useState(editando ? (perfil?.trainingWeekdays?.length ?? 0) > 0 : true)
     const [semana, setSemana] = useState(perfil?.trainingWeekdays ?? [])
-    const [pesoActual, setPesoActual] = useState(perfil?.currentWeight ? conComa(perfil.currentWeight) : '')
-    const [pesoMeta, setPesoMeta] = useState(perfil?.targetWeight ? conComa(perfil.targetWeight) : '')
+    const [pesoActual, setPesoActual] = useState(pesoEditable(perfil?.currentWeight, lang))
+    const [pesoMeta, setPesoMeta] = useState(pesoEditable(perfil?.targetWeight, lang))
     const [rutina, setRutina] = useState(null)
     const [rutinasExistentes, setRutinasExistentes] = useState(null)
 
@@ -375,8 +375,8 @@ export const Onboarding = () => {
                         <div className="mt-5 p-4 rounded-xl bg-raised border border-line text-sm flex gap-3">
                             <Scale size={18} className="text-ink-muted shrink-0 mt-0.5" />
                             <p>
-                                {t(diferencia < 0 ? 'onb.toLose' : 'onb.toGain', { kg: conComa(Math.abs(diferencia)) })}{' '}
-                                {t('onb.pace', { kg: String(ritmo).replace('.', ','), n: semanas })}
+                                {t(diferencia < 0 ? 'onb.toLose' : 'onb.toGain', { kg: pesoTexto(Math.abs(diferencia), lang) })}{' '}
+                                {t('onb.pace', { kg: pesoEditable(ritmo, lang), n: semanas })}
                             </p>
                         </div>
                     ) : null}

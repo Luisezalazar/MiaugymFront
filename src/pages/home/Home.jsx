@@ -5,7 +5,7 @@ import { useAuth } from '../../context/auth'
 import { useLang } from '../../context/language'
 import { BASE_URL } from '../../services/apiConfig'
 import { fechaLocal, sumarDias } from '../../services/localDate'
-import { conComa, pesoNumero } from '../../services/peso'
+import { pesoNumero, pesoTexto } from '../../services/peso'
 import { avancePeso, mayuscula, partirNombre, rutinaEmpezada, rutinaQueSigue, semanaDe, sesionDeHoy } from './inicio'
 import { diaFaltado, esDescanso, proximoEntreno } from './diasEntreno'
 import { CambiarDia } from './CambiarDia'
@@ -256,7 +256,7 @@ const Semana = ({ datos, hoy, diasFijos, diasPorSemana, onCambio }) => {
 const Peso = ({ datos }) => {
     const { t, lang } = useLang()
     const { registros, meta } = datos
-    const numero = (n) => (lang === 'es' ? conComa(n) : String(Math.round(n * 10) / 10))
+    const numero = (n) => pesoTexto(n, lang)
 
     const pesos = [...registros]
         .sort((a, b) => new Date(a.date) - new Date(b.date))

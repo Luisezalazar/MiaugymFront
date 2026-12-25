@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { useLang } from '../context/language'
+import { diasEntre } from '../services/localDate'
 import { convertirPeso, unidad } from './workout/setsModel'
 
 /*
@@ -21,8 +22,11 @@ const MARGEN = { top: 12, right: 10, bottom: 22, left: 34 }
   marca con una linea, y la diferencia es buena si te acerca a la meta (bajar
   no siempre es malo, ni subir siempre bueno). `sufijo` cambia la unidad que
   se escribe cuando no es un peso ("reps").
+
+  Con `porFecha` la distancia entre puntos es la de los dias: una pausa de un
+  mes se ve como un mes.
 */
-export const ProgressChart = ({ datos, meta = null, vacio = null, sufijo = null }) => {
+export const ProgressChart = ({ datos, meta = null, vacio = null, sufijo = null, porFecha = false }) => {
     const { t, lang } = useLang()
 
     /*
@@ -64,7 +68,10 @@ export const ProgressChart = ({ datos, meta = null, vacio = null, sufijo = null 
     const anchoUtil = ANCHO - MARGEN.left - MARGEN.right
     const altoUtil = ALTO - MARGEN.top - MARGEN.bottom
 
-    const x = (i) => MARGEN.left + (puntos.length === 1 ? anchoUtil / 2 : (i / (puntos.length - 1)) * anchoUtil)
+    const total = diasEntre(puntos[0].localDate, puntos[puntos.length - 1].localDate)
+    const x = (i) => MARGEN.left + anchoUtil * (porFecha && total > 0
+        ? diasEntre(puntos[0].localDate, puntos[i].localDate) / total
+        : i / (puntos.length - 1))
     const y = (peso) => MARGEN.top + altoUtil - ((peso - pisoY) / (techoY - pisoY)) * altoUtil
 
     const linea = puntos.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(i).toFixed(1)} ${y(p.peso).toFixed(1)}`).join(' ')
@@ -116,7 +123,9 @@ export const ProgressChart = ({ datos, meta = null, vacio = null, sufijo = null 
                             y1={y(meta)} y2={y(meta)}
                             stroke="var(--color-success)" strokeWidth="1.5" strokeDasharray="6 4"
                         />
-                        <text x={ANCHO - MARGEN.right} y={y(meta) - 4} textAnchor="end" fontSize="9" fill="var(--color-success)">
+                        {/* Del lado donde la curva esta mas lejos de la meta: asi no se pisan. */}
+                        <text x={mejora ? MARGEN.left + 4 : ANCHO - MARGEN.right} y={y(meta) - 4}
+                            textAnchor={mejora ? 'start' : 'end'} fontSize="9" fill="var(--color-success)">
                             {t('goal.target')} {num(meta)}
                         </text>
                     </g>
