@@ -24,7 +24,7 @@ const Cargando = ({ texto }) => (
 )
 
 export const WeightGoal = () => {
-    const { authFetch } = useAuth()
+    const { authFetch, setPerfil } = useAuth()
     const { t, lang } = useLang()
     const [goals, setGoals] = useState(null)
     const [meta, setMeta] = useState(null)
@@ -57,6 +57,12 @@ export const WeightGoal = () => {
     const conPeso = registros.filter(r => r.kg)
     const ultimo = conPeso[0]
     const hoy = fechaLocal()
+
+    // Nutricion calcula con el peso del perfil: si cambio aca, que se entere.
+    const kgActual = ultimo?.kg ?? null
+    useEffect(() => {
+        if (goals) setPerfil(p => (p && p.currentWeight !== kgActual ? { ...p, currentWeight: kgActual } : p))
+    }, [goals, kgActual, setPerfil])
 
     const guardado = (g) => setGoals(prev => [g, ...prev.filter(x => x.id !== g.id)])
 

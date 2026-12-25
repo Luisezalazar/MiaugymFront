@@ -13,7 +13,7 @@ import { useDismiss } from './useDismiss'
   de un toque, arriba de todo, donde el pulgar no llega con el celular en una
   mano. En el gimnasio la otra mano suele estar ocupada.
 
-  Nutricion no es una pagina sino un grupo de tres: su pestaña abre un panel
+  Nutricion no es una pagina sino un grupo: su pestaña abre un panel
   justo encima de la barra.
 */
 

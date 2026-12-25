@@ -3,7 +3,7 @@
 
   Antes cada pagina tenia sus tablas escritas a mano en ingles (y con "½"
   roto en "�"). Ahora son datos: una fila por dia, de lunes a domingo, con
-  [plato, ingredientes] en cada idioma. MealPlan.jsx los dibuja.
+  [plato, ingredientes] en cada idioma. Los dibuja MealPlan.jsx.
 */
 
 const fila = (en, es) => ({ en, es })
@@ -63,7 +63,7 @@ export const PLANES = {
                 fila(['Oat bowl with honey and yogurt', '70 g oats, 1 tbsp honey, 1 yogurt, mixed fruit'], ['Bowl de avena con miel y yogur', '70 g de avena, 1 cda de miel, 1 yogur, frutas variadas']),
                 fila(['Scrambled eggs with bread and banana', '3 eggs, 2 slices bread, 1 banana'], ['Huevos revueltos con pan y banana', '3 huevos, 2 rodajas de pan, 1 banana']),
                 fila(['Oat porridge with fruit', '60 g oats, 250 ml milk, apple, cinnamon'], ['Avena cocida con fruta', '60 g de avena, 250 ml de leche, manzana, canela']),
-                fila(['French toast with peanut butter', '2 toasts, 2 eggs, 1 tbsp peanut butter'], ['Torrejas con mantequilla de maní', '2 tostadas, 2 huevos, 1 cda de mantequilla de maní']),
+                fila(['French toast with peanut butter', '2 toasts, 2 eggs, 1 tbsp peanut butter'], ['Tostadas francesas con mantequilla de maní', '2 tostadas, 2 huevos, 1 cda de mantequilla de maní']),
             ],
             lunch: [
                 fila(['Grilled chicken with rice and olive oil', '150 g chicken, 100 g rice, 1 tbsp olive oil, veggies'], ['Pollo a la plancha con arroz y aceite de oliva', '150 g de pollo, 100 g de arroz, 1 cda de aceite de oliva, verduras']),
@@ -91,6 +91,49 @@ export const PLANES = {
                 fila(['Eggs with avocado toast', '3 eggs, 2 toasts, ½ avocado'], ['Huevos con tostadas y palta', '3 huevos, 2 tostadas, ½ palta']),
                 fila(['Vegetable tart with chicken', 'Egg + veggie tart, 100 g chicken'], ['Tarta de verdura con pollo', 'Tarta de huevo y verdura, 100 g de pollo']),
                 fila(['Rice with tuna and vegetables', '½ cup rice, 1 can tuna, mixed vegetables'], ['Arroz con atún y verduras', '½ taza de arroz, 1 lata de atún, verduras variadas']),
+            ],
+        },
+    },
+
+    recomp: {
+        img: '/plato-mantenimiento.webp',
+        plato: { veg: 45, protein: 30, carbs: 25 },
+        comidas: {
+            breakfast: [
+                fila(['Omelette with cheese and fruit', '3 eggs, 30 g light cheese, 1 apple'], ['Omelette de queso y fruta', '3 huevos, 30 g de queso magro, 1 manzana']),
+                fila(['Greek yogurt bowl', '200 g Greek yogurt, 30 g oats, berries'], ['Bowl de yogur griego', '200 g de yogur griego, 30 g de avena, frutos rojos']),
+                fila(['Toast with cottage cheese and egg', '2 whole-grain toasts, 80 g cottage cheese, 1 egg'], ['Tostadas con queso cottage y huevo', '2 tostadas integrales, 80 g de queso cottage, 1 huevo']),
+                fila(['Protein porridge', '40 g oats, 200 ml skim milk, 1 scoop protein or 2 egg whites, ½ banana'], ['Avena proteica', '40 g de avena, 200 ml de leche descremada, 1 medida de proteína o 2 claras, ½ banana']),
+                fila(['Scrambled eggs with tomato and bread', '3 eggs, tomato, 1 slice whole-grain bread'], ['Huevos revueltos con tomate y pan', '3 huevos, tomate, 1 rodaja de pan integral']),
+                fila(['Oat and egg pancakes', '2 eggs, 40 g oats, ½ banana, yogurt on top'], ['Panqueques de avena y huevo', '2 huevos, 40 g de avena, ½ banana, yogur por encima']),
+                fila(['Turkey and cheese toast', '2 toasts, 60 g turkey, light cheese, 1 orange'], ['Tostado de pavo y queso', '2 tostadas, 60 g de pavo, queso magro, 1 naranja']),
+            ],
+            lunch: [
+                fila(['Chicken with rice and big salad', '150 g chicken, 70 g rice, large mixed salad'], ['Pollo con arroz y ensalada grande', '150 g de pollo, 70 g de arroz, ensalada mixta abundante']),
+                fila(['Lentil and vegetable stew', '80 g dry lentils, carrot, pepper, pumpkin, 1 egg'], ['Guiso de lentejas y verduras', '80 g de lentejas secas, zanahoria, morrón, calabaza, 1 huevo']),
+                fila(['Lean beef with sweet potato', '150 g lean beef, 150 g sweet potato, green salad'], ['Carne magra con batata', '150 g de carne magra, 150 g de batata, ensalada verde']),
+                fila(['Tuna, chickpea and tomato salad', '1 can tuna, 120 g cooked chickpeas, tomato, onion, olive oil'], ['Ensalada de atún, garbanzos y tomate', '1 lata de atún, 120 g de garbanzos cocidos, tomate, cebolla, aceite de oliva']),
+                fila(['Chicken and vegetable stir-fry with noodles', '150 g chicken, 60 g noodles, zucchini, carrot, pepper'], ['Salteado de pollo y verduras con fideos', '150 g de pollo, 60 g de fideos, zucchini, zanahoria, morrón']),
+                fila(['Baked fish with potatoes', '180 g fish, 200 g potato, broccoli'], ['Pescado al horno con papas', '180 g de pescado, 200 g de papa, brócoli']),
+                fila(['Homemade burger on a plate', '150 g lean beef, 1 bun, egg, salad'], ['Hamburguesa casera al plato', '150 g de carne magra, 1 pan, huevo, ensalada']),
+            ],
+            snack: [
+                fila(['Yogurt with nuts', '1 yogurt, 15 g nuts'], ['Yogur con frutos secos', '1 yogur, 15 g de frutos secos']),
+                fila(['Milk and banana smoothie', '300 ml skim milk, 1 banana, 1 scoop protein (optional)'], ['Licuado de leche y banana', '300 ml de leche descremada, 1 banana, 1 medida de proteína (opcional)']),
+                fila(['Cottage cheese and fruit', '120 g cottage cheese, 1 peach or apple'], ['Queso cottage y fruta', '120 g de queso cottage, 1 durazno o manzana']),
+                fila(['Toast with tuna', '1 toast, ½ can tuna, tomato'], ['Tostada con atún', '1 tostada, ½ lata de atún, tomate']),
+                fila(['Boiled eggs and fruit', '2 boiled eggs, 1 fruit'], ['Huevos duros y fruta', '2 huevos duros, 1 fruta']),
+                fila(['Ricotta toast', '2 toasts, 80 g light ricotta, cinnamon'], ['Tostadas con ricota', '2 tostadas, 80 g de ricota magra, canela']),
+                fila(['Hummus with carrots', '3 tbsp hummus, carrot sticks, 1 yogurt'], ['Hummus con zanahoria', '3 cdas de hummus, bastones de zanahoria, 1 yogur']),
+            ],
+            dinner: [
+                fila(['Vegetable and chicken omelette', '2 eggs, 100 g chicken, spinach, tomato'], ['Omelette de pollo y verduras', '2 huevos, 100 g de pollo, espinaca, tomate']),
+                fila(['Fish with pumpkin mash', '180 g fish, 200 g pumpkin, salad'], ['Pescado con puré de calabaza', '180 g de pescado, 200 g de calabaza, ensalada']),
+                fila(['Chicken wraps', '2 tortillas, 130 g chicken, lettuce, tomato, yogurt sauce'], ['Wraps de pollo', '2 tortillas, 130 g de pollo, lechuga, tomate, salsa de yogur']),
+                fila(['Lean beef and vegetable stir-fry', '130 g lean beef, onion, pepper, ½ cup rice'], ['Salteado de carne y verduras', '130 g de carne magra, cebolla, morrón, ½ taza de arroz']),
+                fila(['Vegetable tart with egg and ricotta', 'Slice of tart, 1 extra boiled egg, salad'], ['Tarta de verdura, huevo y ricota', '1 porción de tarta, 1 huevo duro extra, ensalada']),
+                fila(['Homemade chicken pizza', 'Thin whole-grain base, 100 g chicken, cheese, tomato, arugula'], ['Pizza casera de pollo', 'Masa integral fina, 100 g de pollo, queso, tomate, rúcula']),
+                fila(['Soup with chicken and vegetables', '130 g chicken, pumpkin, carrot, potato'], ['Sopa de pollo y verduras', '130 g de pollo, calabaza, zanahoria, papa']),
             ],
         },
     },

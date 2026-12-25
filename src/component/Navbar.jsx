@@ -19,7 +19,7 @@ import { useDismiss } from './nav/useDismiss'
   pulgar llega sin estirarse.
 */
 
-// Desplegable de nutricion: las tres paginas con una linea que explica cada una.
+// Desplegable de nutricion: sus paginas con una linea que explica cada una.
 const MenuNutricion = ({ seccion, activa }) => {
     const { t } = useLang()
     const location = useLocation()

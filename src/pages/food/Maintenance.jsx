@@ -1,4 +1,5 @@
 import React from 'react'
-import { MealPlan } from './MealPlan'
+import { Navigate } from 'react-router-dom'
 
-export const Maintenance = () => <MealPlan plan='maintenance' />
+// Direccion vieja: el plan ahora vive dentro de Comidas.
+export const Maintenance = () => <Navigate to='/food?plan=maintenance' replace />

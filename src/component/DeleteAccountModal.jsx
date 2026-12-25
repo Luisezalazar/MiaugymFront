@@ -31,6 +31,8 @@ export const DeleteAccountModal = ({ onClose }) => {
             const body = await res.json().catch(() => ({}))
             if (res.ok) {
                 localStorage.removeItem('miaugym.outbox')
+                // Lo que solo vivia en este dispositivo tambien es de la cuenta.
+                for (const k of ['nutricion', 'comidas', 'leidas']) localStorage.removeItem(`miaugym.${k}.${user?.id}`)
                 logout()
                 return
             }

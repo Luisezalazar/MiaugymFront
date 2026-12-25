@@ -5,6 +5,7 @@ import { useLang } from '../context/language'
 import { useAuth } from '../context/auth'
 
 const linkDefs = [
+    { key: 'nav.myNutrition', href: "/nutrition" },
     { key: 'nav.calculator', href: "/calculator" },
     { key: 'nav.myRoutine', href: "/myRoutine" },
     { key: 'nav.calculatorFoods', href: "/calculatorFoods" },

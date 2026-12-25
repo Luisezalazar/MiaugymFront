@@ -9,7 +9,7 @@ import { useLang } from '../../context/language'
 const TEXTO = {
     es: {
         title: 'Política de privacidad',
-        updated: 'Última actualización: 20 de diciembre de 2026',
+        updated: 'Última actualización: 24 de diciembre de 2026',
         sections: [
             ['Qué datos guardamos', [
                 'Tu usuario, tu correo y tu contraseña. La contraseña se guarda cifrada: nadie la puede leer, ni nosotros.',
@@ -24,6 +24,7 @@ const TEXTO = {
             ['Dónde se guardan', [
                 'En servicios que contratamos para hacer andar la app: la base de datos (Neon), el servidor (Render), las fotos (Cloudinary) y la página web (Vercel). Pueden estar fuera de tu país.',
                 'Todo viaja cifrado (HTTPS).',
+                'Los datos que ponés en Nutrición (sexo, edad, altura y actividad), los platos que elegís y las lecciones leídas quedan solo en tu dispositivo: no se envían.',
                 'En tu teléfono quedan guardados tu sesión, las preferencias (idioma, tema) y los entrenamientos que todavía no se subieron por falta de conexión.',
             ]],
             ['Notificaciones', [
@@ -43,7 +44,7 @@ const TEXTO = {
     },
     en: {
         title: 'Privacy policy',
-        updated: 'Last updated: December 20, 2026',
+        updated: 'Last updated: December 24, 2026',
         sections: [
             ['What we store', [
                 'Your username, email and password. The password is stored hashed: nobody can read it, not even us.',
@@ -58,6 +59,7 @@ const TEXTO = {
             ['Where it is stored', [
                 'In services we use to run the app: the database (Neon), the server (Render), photos (Cloudinary) and the website (Vercel). They may be outside your country.',
                 'Everything travels encrypted (HTTPS).',
+                'What you enter in Nutrition (sex, age, height and activity), the dishes you pick and the lessons you read stay on your device only: they are not sent.',
                 'Your phone keeps your session, your preferences (language, theme) and workouts not yet uploaded because you were offline.',
             ]],
             ['Notifications', [

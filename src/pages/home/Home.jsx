@@ -383,7 +383,12 @@ export const Home = () => {
                 </div>
             )}
 
-            <h2 className="font-display text-lg mt-7 mb-3">{t('nav.nutrition')}</h2>
+            <div className="flex items-baseline justify-between gap-3 mt-7 mb-3">
+                <h2 className="font-display text-lg">{t('nav.nutrition')}</h2>
+                <Link to="/nutrition" className="inline-flex items-center gap-1 text-sm font-semibold text-accent hover:underline underline-offset-4">
+                    {t('nav.myNutrition')} <ChevronRight size={16} />
+                </Link>
+            </div>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-5">
                 {NUTRICION.map(({ href, key, img }) => (
                     <Link key={href} to={href} className="group rounded-2xl">

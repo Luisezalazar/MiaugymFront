@@ -17,6 +17,9 @@ import { FoodDistribution } from './pages/food/FoodDistribution'
 import { CaloricSurplus } from './pages/food/CaloricSurplus'
 import { CaloricDeficit } from './pages/food/CaloricDeficit'
 import { Maintenance } from './pages/food/Maintenance'
+import { Nutricion } from './pages/nutrition/Nutricion'
+import { Aprender } from './pages/nutrition/Aprender'
+import { LeccionNutricion } from './pages/nutrition/LeccionNutricion'
 import { CalculatorFoods } from './pages/calculator/CalculatorFoods'
 import { CreateGoal } from './pages/weightgoal/CreateGoal'
 import { WeightGoal } from './pages/weightgoal/WeightGoal'
@@ -27,6 +30,7 @@ import { OfflineBadge } from './component/OfflineBadge'
 import { BottomNav } from './component/nav/BottomNav'
 import { Onboarding } from './pages/onboarding/Onboarding'
 import { Guide } from './pages/guide/Guide'
+import { LeccionRutina } from './pages/guide/LeccionRutina'
 import { Privacy } from './pages/privacy/Privacy'
 import { FichaEjercicio } from './component/ficha/FichaEjercicio'
 import { ScrollToTop } from './component/nav/ScrollToTop'
@@ -47,14 +51,18 @@ export const App = () => {
             <Route path='/createRoutine' element={<ProtectedRoute><CreateRoutine /></ProtectedRoute>} />
             <Route path='/seeRoutine/:id' element={<ProtectedRoute><SeeRoutine /></ProtectedRoute>} />
             <Route path='/editRoutine/:id' element={<ProtectedRoute><EditRoutine /></ProtectedRoute>} />
+            {/* Nutricion */}
+            <Route path='/nutrition' element={<ProtectedRoute><Nutricion /></ProtectedRoute>} />
+            <Route path='/nutrition/learn' element={<ProtectedRoute><Aprender /></ProtectedRoute>} />
+            <Route path='/nutrition/learn/:id' element={<ProtectedRoute><LeccionNutricion /></ProtectedRoute>} />
             {/* Calculator */}
             <Route path='/calculator' element={<ProtectedRoute><Calculator /></ProtectedRoute>} />
             <Route path='/calculatorFoods' element={<ProtectedRoute><CalculatorFoods /></ProtectedRoute>} />
             {/* Food */}
             <Route path='/food' element={<ProtectedRoute><FoodDistribution /></ProtectedRoute>} />
-            <Route path='/superavit' element={<ProtectedRoute><div className='max-w-4xl mx-auto px-4 sm:px-6 py-8'><CaloricSurplus /></div></ProtectedRoute>} />
-            <Route path='/deficit' element={<ProtectedRoute><div className='max-w-4xl mx-auto px-4 sm:px-6 py-8'><CaloricDeficit /></div></ProtectedRoute>} />
-            <Route path='/maintenance' element={<ProtectedRoute><div className='max-w-4xl mx-auto px-4 sm:px-6 py-8'><Maintenance /></div></ProtectedRoute>} />
+            <Route path='/superavit' element={<CaloricSurplus />} />
+            <Route path='/deficit' element={<CaloricDeficit />} />
+            <Route path='/maintenance' element={<Maintenance />} />
             {/* Weight goal */}
             <Route path='/goal' element={<ProtectedRoute><WeightGoal /></ProtectedRoute>} />
             <Route path='/createGoal' element={<ProtectedRoute><CreateGoal /></ProtectedRoute>} />
@@ -62,6 +70,7 @@ export const App = () => {
             {/* Cuestionario inicial y guia de rutinas */}
             <Route path='/onboarding' element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
             <Route path='/guide' element={<ProtectedRoute><Guide /></ProtectedRoute>} />
+            <Route path='/guide/:id' element={<ProtectedRoute><LeccionRutina /></ProtectedRoute>} />
             {/* Seguimiento */}
             <Route path='/workoutDone' element={<ProtectedRoute><WorkoutDone /></ProtectedRoute>} />
             <Route path='/progress' element={<ProtectedRoute><Progress /></ProtectedRoute>} />
